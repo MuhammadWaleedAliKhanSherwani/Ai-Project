@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecapAI</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #1d2433; --muted: #5d6679; --line: #e2e5ee;
+    --accent: #2f4fb8; --accent-soft: #e8edfb; --ok: #1d7a46; --ok-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fbe7e5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c; --card: #1b1f29; --ink: #e6e9f0; --muted: #9aa3b5; --line: #2c3240;
+      --accent: #8ea6ff; --accent-soft: #232c47; --ok: #6fd39b; --ok-soft: #1d3327; --bad: #ff8a80; --bad-soft: #3a2120;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 28px 16px 8px; max-width: 1100px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { main { grid-template-columns: 420px minmax(0, 1fr); align-items: start; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+  textarea { width: 100%; min-height: 280px; resize: vertical; padding: 10px; border-radius: 8px; border: 1px solid var(--line);
+             background: var(--bg); color: var(--ink); font: 14px/1.5 ui-monospace, Consolas, monospace; }
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+  input[type=number], select { width: 100%; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  input[type=file] { font-size: 13px; color: var(--muted); max-width: 100%; }
+  button { cursor: pointer; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; background: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { button { color: #10131a; } }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); padding: 6px 10px; font-weight: 500; }
+  .samples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .samples button { font-size: 12px; }
+  .err { color: var(--bad); background: var(--bad-soft); padding: 10px; border-radius: 8px; display: none; margin-top: 10px; }
+  #results { display: none; }
+  .notes li { margin-bottom: 8px; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .terms { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+  .q { border-top: 1px solid var(--line); padding: 12px 0; }
+  .q:first-child { border-top: 0; }
+  .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .q input[type=text] { width: 100%; margin-top: 6px; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .q .answer { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 14px; }
+  .q.correct .answer { background: var(--ok-soft); }
+  .q.wrong .answer { background: var(--bad-soft); }
+  .q .actions { margin-top: 8px; display: flex; gap: 6px; }
+  .stack { display: grid; gap: 16px; }
+  .score { font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RecapAI</h1>
+  <p>Turn lecture text into notes and a self-test quiz — TextRank summarization + TF-IDF/POS question generation.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Lecture input</h2>
+    {% if samples %}
+    <div class="samples">
+      {% for s in samples %}<button type="button" class="ghost" data-sample="{{ s }}">{{ s.replace('_', ' ').replace('.txt', '') }}</button>{% endfor %}
+    </div>
+    {% endif %}
+    <form id="form">
+      <textarea name="text" id="text" placeholder="Paste lecture slides, a transcript, or your notes here…"></textarea>
+      <div style="margin-top:10px">
+        <label for="file">…or upload a file (.txt, .md, .pdf, .pptx)</label>
+        <input type="file" name="file" id="file" accept=".txt,.md,.pdf,.pptx">
+      </div>
+      <div class="row">
+        <div><label for="notes">Note sentences</label><input type="number" name="notes" id="notes" min="1" max="40" placeholder="auto"></div>
+        <div><label for="questions">Questions</label><input type="number" name="questions" id="questions" min="1" max="40" value="10"></div>
+        <div><label for="similarity">Similarity</label>
+          <select name="similarity" id="similarity">{% for s in similarities %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></div>
+      </div>
+      <button type="submit" id="go">Generate recap</button>
+      <div class="err" id="err"></div>
+    </form>
+  </section>
+
+  <section id="results" class="stack">
+    <div class="card">
+      <h2>Notes</h2>
+      <div class="meta" id="meta"></div>
+      <ol class="notes" id="notesList"></ol>
+    </div>
+    <div class="card">
+      <h2>Key terms</h2>
+      <div class="terms" id="terms"></div>
+    </div>
+    <div class="card">
+      <h2>Quiz <span class="score" id="score"></span></h2>
+      <div id="quiz"></div>
+      <div class="actions" style="margin-top:10px"><button type="button" class="ghost" id="revealAll">Show all answers</button></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', async () => {
+  const r = await fetch('/sample/' + encodeURIComponent(b.dataset.sample));
+  const d = await r.json();
+  $('text').value = d.text || '';
+  $('file').value = '';
+}));
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('err').style.display = 'none';
+  $('go').disabled = true; $('go').textContent = 'Working…';
+  try {
+    const r = await fetch('/api/recap', { method: 'POST', body: new FormData($('form')) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Something went wrong');
+    render(d);
+  } catch (err) {
+    $('err').textContent = err.message; $('err').style.display = 'block';
+  } finally {
+    $('go').disabled = false; $('go').textContent = 'Generate recap';
+  }
+});
+
+let correct = 0, attempted = 0;
+function render(d) {
+  $('results').style.display = 'grid';
+  $('meta').textContent = `${d.notes.length} of ${d.num_input_sentences} sentences selected · ${d.similarity} similarity`;
+  $('notesList').innerHTML = d.notes.map(n => `<li>${esc(n.text)}</li>`).join('');
+  $('terms').innerHTML = d.key_terms.map(t => `<span class="chip">${esc(t.term)}</span>`).join('') || '<span class="meta">None found</span>';
+  correct = 0; attempted = 0; $('score').textContent = '';
+  $('quiz').innerHTML = d.quiz.map((q, i) => {
+    const fib = q.kind === 'fill_in_blank';
+    return `<div class="q" data-i="${i}" data-answer="${esc(q.answer)}" data-kind="${q.kind}">
+      <div class="tag">${i + 1}. ${fib ? 'Fill in the blank' : 'Short answer'}</div>
+      <div>${esc(q.question)}</div>
+      <input type="text" placeholder="${fib ? 'Your answer' : 'Your answer (self-check)'}">
+      <div class="actions">${fib ? '<button type="button" class="ghost check">Check</button>' : ''}<button type="button" class="ghost reveal">Show answer</button></div>
+      <div class="answer"><strong>Answer:</strong> ${esc(q.answer)}</div>
+    </div>`;
+  }).join('') || '<div class="meta">No questions could be generated.</div>';
+  document.querySelectorAll('.q').forEach(el => {
+    const ans = el.querySelector('.answer');
+    el.querySelector('.reveal').onclick = () => { ans.style.display = 'block'; };
+    const chk = el.querySelector('.check');
+    if (chk) chk.onclick = () => {
+      if (el.dataset.done) return;
+      const ok = norm(el.querySelector('input').value) === norm(el.dataset.answer);
+      el.classList.add(ok ? 'correct' : 'wrong'); el.dataset.done = '1';
+      ans.style.display = 'block';
+      attempted++; if (ok) correct++;
+      $('score').textContent = `· ${correct}/${attempted} correct`;
+    };
+  });
+  $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('revealAll').onclick = () => document.querySelectorAll('.q .answer').forEach(a => a.style.display = 'block');
+</script>
+</body>
+</html>

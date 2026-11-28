@@ -1,0 +1,38 @@
+Introduction to Neural Networks
+
+What is a neural network?
+- A neural network is a model made of layers of connected artificial neurons
+- Each neuron computes a weighted sum of its inputs and applies an activation function
+- Networks learn by adjusting the weights to reduce a loss function
+
+The Perceptron
+- The perceptron is the simplest neural network, with a single layer of weights
+- A perceptron can only learn linearly separable functions
+- The XOR function cannot be represented by a single perceptron
+
+Activation Functions
+- Activation functions introduce non-linearity into the network
+- The sigmoid function squashes values into the range zero to one
+- ReLU outputs zero for negative inputs and the input itself for positive inputs
+- ReLU is used in most deep networks because it reduces the vanishing gradient problem
+
+Multilayer Networks
+- A multilayer perceptron has one or more hidden layers between the input and output layers
+- Hidden layers allow the network to learn non-linear decision boundaries
+- The universal approximation theorem says one hidden layer can approximate any continuous function
+
+Training with Backpropagation
+- Backpropagation computes the gradient of the loss with respect to every weight using the chain rule
+- Gradient descent updates each weight in the direction that decreases the loss
+- The learning rate controls the size of each gradient descent step
+- A learning rate that is too large can cause training to diverge
+
+Overfitting
+- Overfitting happens when a network memorises the training data and performs poorly on new data
+- Regularization techniques such as dropout and weight decay reduce overfitting
+- Dropout randomly disables neurons during training
+- A validation set is used to detect overfitting and choose hyperparameters
+
+Summary
+- Neural networks learn representations from data through gradient-based optimisation
+- Depth and non-linear activation functions give networks their expressive power

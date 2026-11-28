@@ -1,0 +1,24 @@
+OS lecture 7 - CPU scheduling (my notes)
+
+CPU scheduling decides which process in the ready queue gets the CPU next. the goal is to keep the cpu busy and processes moving.
+The dispatcher is the module that gives control of the CPU to the process selected by the scheduler. dispatch latency = time to stop one process and start another.
+
+criteria we care about: CPU utilization, throughput, turnaround time, waiting time, response time.
+Turnaround time is the total time from submission of a process to its completion.
+Waiting time is the total time a process spends waiting in the ready queue.
+Response time is the time from submission until the first response is produced, which matters a lot for interactive systems.
+
+Algorithms:
+First-come first-served scheduling runs processes in the order they arrive. It is simple but suffers from the convoy effect, where short processes wait behind one long process.
+Shortest-job-first scheduling picks the process with the smallest next CPU burst. SJF is optimal for minimizing average waiting time, but we usually can't know the length of the next burst, so it gets estimated with exponential averaging.
+Priority scheduling gives the CPU to the process with the highest priority. problem = starvation, low priority processes may never run.
+Aging is a technique that gradually increases the priority of processes that wait for a long time, which solves starvation.
+Round robin scheduling gives each process a small unit of CPU time called a time quantum, then moves it to the back of the ready queue.
+If the time quantum is too large round robin behaves like FCFS, and if it is too small there is too much context switch overhead.
+
+preemptive vs nonpreemptive:
+Preemptive scheduling can take the CPU away from a running process, while nonpreemptive scheduling waits until the process blocks or finishes.
+Multilevel queue scheduling splits the ready queue into separate queues, for example foreground and background, each with its own algorithm.
+Multilevel feedback queue scheduling lets processes move between queues based on their CPU burst behaviour.
+
+prof said the exam will have a gantt chart question so practice calculating average waiting time!!

@@ -1,0 +1,15 @@
+Okay everyone, let's get started. Today we are talking about uninformed and informed search, which is one of the core ideas in artificial intelligence. A search problem is defined by an initial state, a set of actions, a transition model, a goal test, and a path cost function. The agent has to find a sequence of actions that takes it from the initial state to a goal state.
+
+So first, uninformed search. Uninformed search strategies have no information about the problem other than its definition. Breadth-first search expands the shallowest unexpanded node first, and it uses a FIFO queue as its frontier. Breadth-first search is complete, and it is optimal when all step costs are equal. The problem is memory: breadth-first search stores every node it generates, so its space complexity grows exponentially with the depth of the solution.
+
+Depth-first search always expands the deepest node in the frontier, and it uses a LIFO stack. Depth-first search needs very little memory, but it is not optimal and it can get stuck going down an infinite path. Iterative deepening search combines the benefits of both, because it runs depth-limited search with increasing depth limits. Iterative deepening is the preferred uninformed method when the search space is large and the depth of the solution is unknown.
+
+Uniform-cost search expands the node with the lowest path cost instead of the shallowest node. It uses a priority queue ordered by path cost, and it is optimal for any non-negative step costs.
+
+Now let's move to informed search. Informed search uses problem-specific knowledge in the form of a heuristic function. A heuristic function estimates the cost of the cheapest path from a node to the goal. Greedy best-first search expands the node that appears closest to the goal according to the heuristic alone. It is often fast, but it is neither complete nor optimal.
+
+A* search evaluates nodes by combining the path cost so far with the heuristic estimate, so f of n equals g of n plus h of n. A* search is optimal if the heuristic is admissible, which means it never overestimates the true cost to reach the goal. A heuristic is consistent if its estimate is never greater than the step cost to a neighbour plus the neighbour's estimate. Every consistent heuristic is also admissible.
+
+How do we get good heuristics? One common technique is to solve a relaxed version of the problem, where some restrictions on the actions are removed. For the eight-puzzle, the number of misplaced tiles and the Manhattan distance are both admissible heuristics obtained from relaxed problems. A heuristic that dominates another one will expand fewer nodes, so we generally prefer the larger admissible heuristic.
+
+For next week, please read the chapter on local search and constraint satisfaction. That's all for today.

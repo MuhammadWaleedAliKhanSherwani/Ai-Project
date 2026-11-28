@@ -1,0 +1,13 @@
+Alright, so last time we designed our first relational schema, and today I want to talk about why some schemas are better than others. The answer is normalization. Normalization is the process of organizing a relational database to reduce redundancy and avoid update anomalies.
+
+Let me explain what an anomaly is first. An update anomaly happens when the same fact is stored in several rows and only some of those rows get changed. An insertion anomaly happens when you cannot record a fact without also inventing some unrelated data. A deletion anomaly happens when deleting one row accidentally removes another fact that we still needed.
+
+The main tool we use is the functional dependency. A functional dependency from X to Y means that whenever two rows agree on the attributes in X, they must also agree on the attributes in Y. A candidate key is a minimal set of attributes that functionally determines every other attribute in the relation.
+
+Now the normal forms. A relation is in first normal form if every attribute contains only atomic values, so no lists or repeating groups inside a cell. Second normal form requires first normal form, and also that no non-key attribute depends on only part of a candidate key. So second normal form is really about partial dependencies, which only show up when the key is composite.
+
+Third normal form removes transitive dependencies, where a non-key attribute depends on another non-key attribute. For example, if student ID determines department and department determines department head, then storing the department head in the student table is a transitive dependency. Boyce-Codd normal form is a stricter version of third normal form, where the left side of every non-trivial functional dependency must be a superkey.
+
+When we fix a relation that violates a normal form, we decompose it into smaller relations. A good decomposition should be lossless, which means we can join the pieces back together and get exactly the original data. It should ideally also be dependency preserving, so that every functional dependency can be checked within a single relation.
+
+Now, normalization is not free. Highly normalized schemas need more joins, and joins can slow down read-heavy queries. That's why data warehouses sometimes use denormalization on purpose, trading some redundancy for faster reads. Okay, for the lab this week you will normalize the library schema up to third normal form.
