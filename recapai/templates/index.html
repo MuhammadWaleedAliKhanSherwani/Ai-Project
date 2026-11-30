@@ -4,163 +4,874 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RecapAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<script>
+  try { const t = localStorage.getItem('recapai:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 <style>
   :root {
-    --bg: #f6f7fb; --card: #ffffff; --ink: #1d2433; --muted: #5d6679; --line: #e2e5ee;
-    --accent: #2f4fb8; --accent-soft: #e8edfb; --ok: #1d7a46; --ok-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fbe7e5;
+    --bg: #faf6f0; --surface: #ffffff; --surface-2: #f5eee4; --ink: #2a1f17; --ink-2: #5c4a3d; --muted: #8a7767;
+    --line: #ebe1d4; --line-strong: #d9c8b4; --accent: #8b5a2b; --accent-strong: #6b4220; --accent-ink: #ffffff;
+    --accent-soft: #f4e8d9; --mark: #f5e1c0; --ok: #3f7a4a; --ok-soft: #e7f0e4; --bad: #a8442f; --bad-soft: #f8e5de;
+    --shadow: 0 1px 2px rgba(60, 38, 20, .05), 0 6px 24px rgba(60, 38, 20, .06);
+    --display: "Fraunces", Georgia, serif; --reading: "Source Serif 4", Georgia, serif;
+    --ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #12151c; --card: #1b1f29; --ink: #e6e9f0; --muted: #9aa3b5; --line: #2c3240;
-      --accent: #8ea6ff; --accent-soft: #232c47; --ok: #6fd39b; --ok-soft: #1d3327; --bad: #ff8a80; --bad-soft: #3a2120;
+    :root:not([data-theme="light"]) {
+      --bg: #17120e; --surface: #211a14; --surface-2: #2a2119; --ink: #f2e9de; --ink-2: #d6c6b4; --muted: #a8968a;
+      --line: #362a21; --line-strong: #4a3b2e; --accent: #d4a373; --accent-strong: #e6bb8d; --accent-ink: #1e150e;
+      --accent-soft: #392a1c; --mark: #4d3820; --ok: #8cc79a; --ok-soft: #1f2f22; --bad: #e8907a; --bad-soft: #3a221b;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .25); color-scheme: dark;
     }
   }
+  :root[data-theme="dark"] {
+    --bg: #17120e; --surface: #211a14; --surface-2: #2a2119; --ink: #f2e9de; --ink-2: #d6c6b4; --muted: #a8968a;
+    --line: #362a21; --line-strong: #4a3b2e; --accent: #d4a373; --accent-strong: #e6bb8d; --accent-ink: #1e150e;
+    --accent-soft: #392a1c; --mark: #4d3820; --ok: #8cc79a; --ok-soft: #1f2f22; --bad: #e8907a; --bad-soft: #3a221b;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .25); color-scheme: dark;
+  }
+
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
-  header { padding: 28px 16px 8px; max-width: 1100px; margin: 0 auto; }
-  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
-  header p { margin: 4px 0 0; color: var(--muted); }
-  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-  @media (min-width: 900px) { main { grid-template-columns: 420px minmax(0, 1fr); align-items: start; } }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
-  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
-  textarea { width: 100%; min-height: 280px; resize: vertical; padding: 10px; border-radius: 8px; border: 1px solid var(--line);
-             background: var(--bg); color: var(--ink); font: 14px/1.5 ui-monospace, Consolas, monospace; }
-  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
-  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
-  input[type=number], select { width: 100%; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-  input[type=file] { font-size: 13px; color: var(--muted); max-width: 100%; }
-  button { cursor: pointer; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; background: var(--accent); color: #fff; }
-  @media (prefers-color-scheme: dark) { button { color: #10131a; } }
-  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); padding: 6px 10px; font-weight: 500; }
-  .samples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .samples button { font-size: 12px; }
-  .err { color: var(--bad); background: var(--bad-soft); padding: 10px; border-radius: 8px; display: none; margin-top: 10px; }
-  #results { display: none; }
-  .notes li { margin-bottom: 8px; }
-  .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
-  .terms { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
-  .q { border-top: 1px solid var(--line); padding: 12px 0; }
-  .q:first-child { border-top: 0; }
-  .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-  .q input[type=text] { width: 100%; margin-top: 6px; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-  .q .answer { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 14px; }
-  .q.correct .answer { background: var(--ok-soft); }
-  .q.wrong .answer { background: var(--bad-soft); }
-  .q .actions { margin-top: 8px; display: flex; gap: 6px; }
-  .stack { display: grid; gap: 16px; }
-  .score { font-weight: 600; }
+  html, body { margin: 0; }
+  body { font: 15px/1.55 var(--ui); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+  /* ---------- top bar ---------- */
+  .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+            background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+  .brand-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center;
+                font: 600 17px/1 var(--display); }
+  .brand-name { font: 600 21px/1 var(--display); letter-spacing: -.01em; }
+  .spacer { flex: 1; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; border-radius: 10px; padding: 9px 16px;
+         font-weight: 500; font-size: 14px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+         text-decoration: none; transition: background .15s, border-color .15s, transform .05s; white-space: nowrap; }
+  .btn:hover { background: var(--surface-2); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+  .btn.quiet { border-color: transparent; background: transparent; color: var(--ink-2); }
+  .btn.quiet:hover { background: var(--surface-2); }
+  .btn.small { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+  .btn.danger { color: var(--bad); }
+  .btn.lg { padding: 12px 22px; font-size: 15px; }
+  .icon { width: 17px; height: 17px; flex: none; }
+  .icon-btn { padding: 8px; }
+
+  /* ---------- layout ---------- */
+  .shell { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: calc(100vh - 59px); }
+  .sidebar { border-right: 1px solid var(--line); padding: 18px 14px; position: sticky; top: 59px; height: calc(100vh - 59px);
+             overflow-y: auto; background: var(--bg); }
+  .main { padding: 32px 40px 80px; max-width: 980px; width: 100%; margin: 0 auto; }
+  .lib-toggle { display: none; }
+  .scrim { display: none; }
+  @media (max-width: 960px) {
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { position: fixed; z-index: 40; left: 0; top: 0; height: 100vh; width: min(320px, 86vw); transform: translateX(-100%);
+               transition: transform .2s ease; box-shadow: var(--shadow); background: var(--surface); }
+    .sidebar.open { transform: none; }
+    .scrim.open { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(20, 12, 6, .35); }
+    .lib-toggle { display: inline-flex; }
+    .main { padding: 24px 16px 64px; }
+  }
+
+  /* ---------- library ---------- */
+  .side-head { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 12px; }
+  .side-title { font: 600 13px/1 var(--ui); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .search { position: relative; margin-bottom: 12px; }
+  .search input { width: 100%; padding: 9px 12px 9px 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; }
+  .search .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 15px; height: 15px; }
+  .lib-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .lib-item a { display: block; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--ink); border: 1px solid transparent; }
+  .lib-item a:hover { background: var(--surface-2); }
+  .lib-item.active a { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow); }
+  .lib-item .t { font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lib-item .m { font-size: 12px; color: var(--muted); margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { display: inline-block; padding: 0 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 11.5px; font-weight: 500; }
+  .lib-empty { color: var(--muted); font-size: 13.5px; padding: 18px 12px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 12px; }
+
+  /* ---------- compose ---------- */
+  .hero { margin: 8px 0 26px; }
+  .eyebrow { font-size: 12.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 500; letter-spacing: -.015em; margin: 0; }
+  .hero h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.1; }
+  .hero p { color: var(--ink-2); font-size: 16.5px; max-width: 620px; margin: 12px 0 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  .card-pad { padding: 22px; }
+  .field-label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-bottom: 6px; }
+  .text-input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 15px; }
+  .text-input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .compose-grid { display: grid; gap: 18px; }
+  .editor { position: relative; }
+  .editor textarea { width: 100%; min-height: 260px; resize: vertical; padding: 14px 16px 34px; border-radius: 12px; border: 1px solid var(--line-strong);
+                     background: var(--bg); font: 16px/1.6 var(--reading); }
+  .editor .count { position: absolute; right: 12px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+  .drop { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px dashed var(--line-strong); border-radius: 12px;
+          cursor: pointer; transition: background .15s, border-color .15s; background: var(--bg); }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop .drop-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; }
+  .drop strong { font-weight: 600; }
+  .drop small { display: block; color: var(--muted); font-size: 12.5px; }
+  .file-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 999px; background: var(--accent-soft);
+               color: var(--accent-strong); font-size: 13px; font-weight: 500; }
+  .file-chip button { border: 0; background: transparent; cursor: pointer; color: inherit; padding: 2px; display: grid; place-items: center; }
+  .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; }
+  .or::before, .or::after { content: ""; height: 1px; background: var(--line); flex: 1; }
+  .samples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .chip-btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; color: var(--ink-2); }
+  .chip-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
+  .options { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 16px; align-items: end; }
+  @media (max-width: 560px) { .options { grid-template-columns: minmax(0, 1fr); } }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface-2); padding: 4px; border-radius: 11px; gap: 4px; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label { text-align: center; padding: 7px 4px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: var(--ink-2); font-weight: 500; }
+  .seg input:checked + label { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(60, 38, 20, .12); }
+  .seg input:focus-visible + label { outline: 2px solid var(--accent); }
+  details.adv summary { cursor: pointer; font-size: 13.5px; color: var(--ink-2); font-weight: 500; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+  details.adv summary::-webkit-details-marker { display: none; }
+  details.adv summary .icon { transition: transform .15s; width: 14px; height: 14px; }
+  details.adv[open] summary .icon { transform: rotate(90deg); }
+  .adv-body { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 16px; margin-top: 12px; }
+  @media (max-width: 560px) { .adv-body { grid-template-columns: minmax(0, 1fr); } }
+  select.text-input { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+                      background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+  .actions-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+  kbd { font: 500 11.5px var(--ui); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; background: var(--surface); color: var(--ink-2); }
+  .err { color: var(--bad); background: var(--bad-soft); padding: 10px 14px; border-radius: 10px; font-size: 14px; }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-top: 26px; }
+  .feature { padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 60%, transparent); }
+  .feature .fi { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 10px; }
+  .feature h3 { font-size: 17px; margin-bottom: 4px; }
+  .feature p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+  .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- recap ---------- */
+  .recap-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 18px; }
+  .title-input { font: 500 clamp(26px, 3.6vw, 36px)/1.15 var(--display); letter-spacing: -.015em; border: 1px solid transparent; background: transparent;
+                 padding: 2px 6px; margin-left: -7px; border-radius: 8px; width: 100%; color: var(--ink); }
+  .title-input:hover { border-color: var(--line); }
+  .title-input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+  .recap-meta { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+  .recap-title { flex: 1 1 380px; min-width: 0; }
+  .recap-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .menu { position: relative; }
+  .menu summary { list-style: none; }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 230px; padding: 6px; background: var(--surface);
+               border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+  .menu-list a, .menu-list button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; border: 0;
+               background: transparent; text-decoration: none; color: var(--ink); cursor: pointer; font-size: 14px; text-align: left; }
+  .menu-list a:hover, .menu-list button:hover { background: var(--surface-2); }
+  .menu-list small { color: var(--muted); display: block; font-size: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+  @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat { padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .stat .v { font: 500 26px/1.1 var(--display); }
+  .stat .l { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 22px; overflow-x: auto; }
+  .tab { border: 0; background: transparent; padding: 10px 14px; cursor: pointer; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent;
+         margin-bottom: -1px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+  .tab .n { font-size: 11.5px; background: var(--surface-2); color: var(--ink-2); padding: 0 7px; border-radius: 999px; }
+
+  .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+  .section-title h2 { font-size: 22px; }
+  .notes { list-style: none; margin: 0; padding: 0; counter-reset: n; }
+  .note { position: relative; padding: 16px 18px 16px 56px; border-bottom: 1px solid var(--line); font: 18px/1.65 var(--reading); counter-increment: n; }
+  .note:last-child { border-bottom: 0; }
+  .note::before { content: counter(n); position: absolute; left: 18px; top: 18px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft);
+                  color: var(--accent-strong); font: 600 12px/24px var(--ui); text-align: center; }
+  .note .src-link { font: 500 12.5px var(--ui); color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; margin-top: 4px; display: inline-flex; gap: 4px; align-items: center; }
+  .note .src-link:hover { color: var(--accent); }
+  mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3px; }
+  .glossary { display: grid; gap: 0; }
+  .term { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .term:last-child { border-bottom: 0; }
+  .term .name { font: 600 16px var(--reading); color: var(--accent-strong); }
+  .term .ctx { font: 15.5px/1.6 var(--reading); color: var(--ink-2); margin-top: 2px; }
+  .term .bar { height: 4px; width: 80px; background: var(--surface-2); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .term .bar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .stack { display: grid; gap: 26px; }
+
+  /* flashcards */
+  .deck-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .deck-progress { font-size: 13.5px; color: var(--muted); }
+  .flash { perspective: 1400px; cursor: pointer; user-select: none; }
+  .flash-inner { position: relative; min-height: 300px; transition: transform .45s cubic-bezier(.2, .7, .2, 1); transform-style: preserve-3d; }
+  .flash.flipped .flash-inner { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 18px; padding: 34px 38px;
+          display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: var(--surface);
+          border: 1px solid var(--line); box-shadow: var(--shadow); overflow: auto; }
+  .face.back { transform: rotateY(180deg); background: var(--surface-2); }
+  .face .kind { position: absolute; top: 16px; left: 20px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .face .known-badge { position: absolute; top: 14px; right: 18px; }
+  .face .big { font: 500 clamp(22px, 3vw, 30px)/1.3 var(--display); }
+  .face .body { font: 18px/1.6 var(--reading); max-width: 620px; }
+  .face .ans { font: 600 22px/1.3 var(--display); color: var(--accent-strong); margin-bottom: 10px; }
+  .face .flip-hint { position: absolute; bottom: 14px; font-size: 12px; color: var(--muted); }
+  .deck-controls { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .known-btn { border-color: var(--ok); color: var(--ok); }
+  .learning-btn { border-color: var(--bad); color: var(--bad); }
+  .deck-meter { height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin-top: 18px; }
+  .deck-meter span { display: block; height: 100%; background: var(--ok); transition: width .3s; }
+
+  /* quiz */
+  .quiz-top { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .progress { flex: 1; height: 8px; border-radius: 8px; background: var(--surface-2); overflow: hidden; }
+  .progress span { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+  .quiz-count { font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+  .q { padding: 20px 22px; border-bottom: 1px solid var(--line); }
+  .q:last-child { border-bottom: 0; }
+  .q-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .q-num { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); color: var(--ink-2); display: grid; place-items: center; font-size: 12.5px; font-weight: 600; flex: none; }
+  .q.correct .q-num { background: var(--ok-soft); color: var(--ok); }
+  .q.wrong .q-num { background: var(--bad-soft); color: var(--bad); }
+  .q-kind { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .q-text { font: 17.5px/1.65 var(--reading); margin: 0 0 12px; }
+  .blank { display: inline-block; min-width: 80px; border-bottom: 2px solid var(--accent); color: transparent; line-height: 1.1; }
+  .q-row { display: flex; gap: 8px; }
+  .q-row .text-input { flex: 1; min-width: 0; }
+  .q textarea.text-input { resize: vertical; min-height: 64px; font: 15.5px/1.5 var(--reading); }
+  .q-feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 14.5px; background: var(--surface-2); }
+  .q.correct .q-feedback { background: var(--ok-soft); }
+  .q.wrong .q-feedback { background: var(--bad-soft); }
+  .q-feedback .verdict { font-weight: 600; }
+  .q.correct .verdict { color: var(--ok); }
+  .q.wrong .verdict { color: var(--bad); }
+  .q-feedback .from { margin-top: 6px; font: italic 14.5px/1.55 var(--reading); color: var(--ink-2); }
+  .self-grade { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .q-tools { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .result { padding: 26px; text-align: center; margin-bottom: 18px; }
+  .result .score { font: 500 52px/1 var(--display); color: var(--accent-strong); }
+  .result p { color: var(--ink-2); margin: 8px 0 16px; }
+  .result .btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+  /* source */
+  .source { font: 17px/1.75 var(--reading); color: var(--ink-2); padding: 24px 28px; }
+  .source .s { border-radius: 4px; transition: background .4s; }
+  .source .s.hl { background: var(--mark); color: var(--ink); padding: 1px 2px; }
+  .source .s.flash-target { background: var(--accent); color: var(--accent-ink); }
+  .legend { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .legend i { width: 14px; height: 10px; border-radius: 3px; background: var(--mark); display: inline-block; }
+
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: var(--bg);
+           padding: 10px 16px; border-radius: 10px; font-size: 14px; transition: all .2s; pointer-events: none; z-index: 60; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .empty { color: var(--muted); padding: 30px; text-align: center; font-size: 14.5px; }
+
+  /* print: a clean handout with notes, terms, quiz and answer key */
+  #printView { display: none; }
+  @media print {
+    body { background: #fff; color: #000; }
+    .topbar, .sidebar, .scrim, .main, .toast { display: none !important; }
+    .shell { display: block; }
+    #printView { display: block; font: 12pt/1.55 var(--reading); padding: 0; }
+    #printView h1 { font: 500 24pt var(--display); margin: 0 0 4pt; }
+    #printView h2 { font: 500 15pt var(--display); margin: 18pt 0 6pt; border-bottom: 1px solid #ccc; padding-bottom: 3pt; }
+    #printView .pmeta { color: #666; font: 9.5pt var(--ui); }
+    #printView li { margin-bottom: 5pt; }
+    #printView .answers { page-break-before: always; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>RecapAI</h1>
-  <p>Turn lecture text into notes and a self-test quiz — TextRank summarization + TF-IDF/POS question generation.</p>
-</header>
-<main>
-  <section class="card">
-    <h2>Lecture input</h2>
-    {% if samples %}
-    <div class="samples">
-      {% for s in samples %}<button type="button" class="ghost" data-sample="{{ s }}">{{ s.replace('_', ' ').replace('.txt', '') }}</button>{% endfor %}
-    </div>
-    {% endif %}
-    <form id="form">
-      <textarea name="text" id="text" placeholder="Paste lecture slides, a transcript, or your notes here…"></textarea>
-      <div style="margin-top:10px">
-        <label for="file">…or upload a file (.txt, .md, .pdf, .pptx)</label>
-        <input type="file" name="file" id="file" accept=".txt,.md,.pdf,.pptx">
-      </div>
-      <div class="row">
-        <div><label for="notes">Note sentences</label><input type="number" name="notes" id="notes" min="1" max="40" placeholder="auto"></div>
-        <div><label for="questions">Questions</label><input type="number" name="questions" id="questions" min="1" max="40" value="10"></div>
-        <div><label for="similarity">Similarity</label>
-          <select name="similarity" id="similarity">{% for s in similarities %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></div>
-      </div>
-      <button type="submit" id="go">Generate recap</button>
-      <div class="err" id="err"></div>
-    </form>
-  </section>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
+  <symbol id="i-source" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
 
-  <section id="results" class="stack">
-    <div class="card">
-      <h2>Notes</h2>
-      <div class="meta" id="meta"></div>
-      <ol class="notes" id="notesList"></ol>
-    </div>
-    <div class="card">
-      <h2>Key terms</h2>
-      <div class="terms" id="terms"></div>
-    </div>
-    <div class="card">
-      <h2>Quiz <span class="score" id="score"></span></h2>
-      <div id="quiz"></div>
-      <div class="actions" style="margin-top:10px"><button type="button" class="ghost" id="revealAll">Show all answers</button></div>
-    </div>
-  </section>
-</main>
+<header class="topbar">
+  <button class="btn quiet icon-btn lib-toggle" id="libToggle" aria-label="Open library"><svg class="icon"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="#/"><span class="brand-mark">R</span><span class="brand-name">RecapAI</span></a>
+  <span class="spacer"></span>
+  <button class="btn quiet icon-btn" id="themeBtn" aria-label="Toggle dark mode"><svg class="icon"><use href="#i-moon"/></svg></button>
+  <a class="btn primary small" href="#/"><svg class="icon"><use href="#i-plus"/></svg>New recap</a>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head"><span class="side-title">Library</span><span class="hint" id="libCount"></span></div>
+    <div class="search"><svg class="icon"><use href="#i-search"/></svg><input id="libSearch" type="search" placeholder="Search recaps" aria-label="Search recaps"></div>
+    <ul class="lib-list" id="libList"></ul>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main">
+    <!-- ======== compose ======== -->
+    <section id="composeView">
+      <div class="hero">
+        <div class="eyebrow">Study smarter</div>
+        <h1>Turn any lecture into notes, flashcards and a quiz.</h1>
+        <p>Paste a transcript, slides or your own notes. RecapAI picks out the sentences that matter, pulls the key terms and writes questions to test yourself with. Everything is saved to your library.</p>
+      </div>
+
+      <form id="form" class="card card-pad compose-grid" autocomplete="off">
+        <div>
+          <label class="field-label" for="title">Title <span class="hint">(optional)</span></label>
+          <input class="text-input" id="title" name="title" placeholder="e.g. Week 4 — Search algorithms">
+        </div>
+
+        <label class="drop" id="drop">
+          <span class="drop-icon"><svg class="icon"><use href="#i-upload"/></svg></span>
+          <span id="dropText"><strong>Drop a file here</strong> or click to browse<small>PDF, PowerPoint, Markdown or plain text · up to 20 MB</small></span>
+          <input type="file" name="file" id="file" accept=".txt,.md,.pdf,.pptx" hidden>
+        </label>
+        <div id="fileRow" hidden><span class="file-chip"><span id="fileName"></span><button type="button" id="clearFile" aria-label="Remove file"><svg class="icon" style="width:14px;height:14px"><use href="#i-x"/></svg></button></span>
+          <span class="hint" style="margin-left:8px">The file is used instead of any pasted text.</span></div>
+
+        <div class="or">or paste text</div>
+
+        <div class="editor">
+          <textarea name="text" id="text" placeholder="Paste lecture slides, a transcript, or your notes here…"></textarea>
+          <span class="count" id="count"></span>
+        </div>
+        {% if samples %}
+        <div class="samples"><span>Try a sample:</span>
+          {% for s in samples %}<button type="button" class="chip-btn" data-sample="{{ s }}">{{ s.replace('.txt', '').replace('_', ' ') | capitalize }}</button>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="options">
+          <div>
+            <span class="field-label">Note length</span>
+            <div class="seg" role="radiogroup" aria-label="Note length">
+              <input type="radio" name="length" id="len-auto" value="auto" checked><label for="len-auto">Auto</label>
+              <input type="radio" name="length" id="len-short" value="short"><label for="len-short">Brief</label>
+              <input type="radio" name="length" id="len-medium" value="medium"><label for="len-medium">Standard</label>
+              <input type="radio" name="length" id="len-long" value="long"><label for="len-long">Detailed</label>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="questions">Quiz questions</label>
+            <input class="text-input" type="number" name="questions" id="questions" min="1" max="40" value="10">
+          </div>
+        </div>
+
+        <details class="adv">
+          <summary><svg class="icon"><use href="#i-chev"/></svg>Advanced settings</summary>
+          <div class="adv-body">
+            <div>
+              <label class="field-label" for="similarity">Ranking method</label>
+              <select class="text-input" name="similarity" id="similarity">
+                {% for s in similarities %}<option value="{{ s }}">{{ {'tfidf': 'TF-IDF cosine (recommended)', 'overlap': 'Word overlap (classic TextRank)', 'bm25': 'BM25 relevance'}.get(s, s) }}</option>{% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="notes">Exact note count</label>
+              <input class="text-input" type="number" name="notes" id="notes" min="1" max="40" placeholder="Use length">
+            </div>
+          </div>
+        </details>
+
+        <div class="err" id="err" hidden></div>
+        <div class="actions-row">
+          <button type="submit" class="btn primary lg" id="go">Create recap</button>
+          <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+        </div>
+      </form>
+
+      <div class="features">
+        <div class="feature"><div class="fi"><svg class="icon"><use href="#i-notes"/></svg></div><h3>Focused notes</h3><p>The most central sentences, ranked with TextRank and linked back to the original.</p></div>
+        <div class="feature"><div class="fi"><svg class="icon"><use href="#i-cards"/></svg></div><h3>Flashcards</h3><p>Flip through key terms and questions, mark what you know, export to Anki.</p></div>
+        <div class="feature"><div class="fi"><svg class="icon"><use href="#i-check"/></svg></div><h3>Self-test quiz</h3><p>Typo-tolerant grading, a score history and a one-click retry of the ones you missed.</p></div>
+      </div>
+    </section>
+
+    <!-- ======== recap ======== -->
+    <section id="recapView" hidden>
+      <div class="recap-head">
+        <div class="recap-title">
+          <input class="title-input" id="recapTitle" aria-label="Recap title" maxlength="200">
+          <div class="recap-meta" id="recapMeta"></div>
+        </div>
+        <div class="recap-actions">
+          <button class="btn small" id="copyNotes"><svg class="icon"><use href="#i-copy"/></svg>Copy notes</button>
+          <details class="menu" id="exportMenu">
+            <summary class="btn small"><svg class="icon"><use href="#i-download"/></svg>Export</summary>
+            <div class="menu-list">
+              <a id="expMd" download><svg class="icon"><use href="#i-notes"/></svg><span>Markdown<small>Notes, terms, quiz and answers</small></span></a>
+              <a id="expTxt" download><svg class="icon"><use href="#i-source"/></svg><span>Plain text<small>For email or any editor</small></span></a>
+              <a id="expAnki" download><svg class="icon"><use href="#i-cards"/></svg><span>Flashcards (CSV)<small>Imports into Anki or Quizlet</small></span></a>
+              <button type="button" id="expPrint"><svg class="icon"><use href="#i-print"/></svg><span>Print or save as PDF<small>A clean study handout</small></span></button>
+            </div>
+          </details>
+          <button class="btn small quiet danger" id="deleteBtn" aria-label="Delete recap"><svg class="icon"><use href="#i-trash"/></svg></button>
+        </div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="notes"><svg class="icon"><use href="#i-notes"/></svg>Notes</button>
+        <button class="tab" role="tab" data-tab="cards"><svg class="icon"><use href="#i-cards"/></svg>Flashcards <span class="n" id="nCards"></span></button>
+        <button class="tab" role="tab" data-tab="quiz"><svg class="icon"><use href="#i-check"/></svg>Quiz <span class="n" id="nQuiz"></span></button>
+        <button class="tab" role="tab" data-tab="source"><svg class="icon"><use href="#i-source"/></svg>Source</button>
+      </div>
+
+      <div data-panel="notes" class="stack">
+        <div>
+          <div class="section-title"><h2>Notes</h2><span class="hint">Key terms are highlighted</span></div>
+          <ol class="notes card" id="notesList"></ol>
+        </div>
+        <div>
+          <div class="section-title"><h2>Key terms</h2><span class="hint">With the sentence each comes from</span></div>
+          <div class="glossary card" id="glossary"></div>
+        </div>
+      </div>
+
+      <div data-panel="cards" hidden>
+        <div class="deck-bar">
+          <span class="deck-progress" id="deckProgress"></span>
+          <div style="display:flex;gap:6px">
+            <button class="btn small" id="shuffleBtn"><svg class="icon"><use href="#i-shuffle"/></svg>Shuffle</button>
+            <button class="btn small quiet" id="resetKnown">Reset progress</button>
+          </div>
+        </div>
+        <div class="flash" id="flash" tabindex="0" aria-live="polite">
+          <div class="flash-inner">
+            <div class="face front" id="cardFront"></div>
+            <div class="face back" id="cardBack"></div>
+          </div>
+        </div>
+        <div class="deck-controls">
+          <button class="btn icon-btn" id="prevCard" aria-label="Previous card"><svg class="icon"><use href="#i-left"/></svg></button>
+          <button class="btn learning-btn" id="learningBtn">Still learning</button>
+          <button class="btn known-btn" id="knownBtn"><svg class="icon"><use href="#i-check"/></svg>I know this</button>
+          <button class="btn icon-btn" id="nextCard" aria-label="Next card"><svg class="icon"><use href="#i-chev"/></svg></button>
+        </div>
+        <div class="deck-meter"><span id="deckMeter"></span></div>
+        <p class="hint" style="text-align:center;margin-top:12px"><kbd>Space</kbd> flip · <kbd>←</kbd> <kbd>→</kbd> move · <kbd>1</kbd> still learning · <kbd>2</kbd> I know this</p>
+      </div>
+
+      <div data-panel="quiz" hidden>
+        <div id="quizResult"></div>
+        <div class="quiz-top"><div class="progress"><span id="quizBar"></span></div><span class="quiz-count" id="quizCount"></span></div>
+        <div class="card" id="quiz"></div>
+      </div>
+
+      <div data-panel="source" hidden>
+        <div class="section-title"><h2>Original lecture</h2><span class="legend"><i></i>Used in your notes</span></div>
+        <div class="card source" id="source"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="printView"></div>
+<div class="toast" id="toast" role="status"></div>
+
 <script>
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const state = { recap: null, tab: 'notes', deck: [], order: [], pos: 0, known: new Set(), round: [], answers: {} };
 
+async function api(url, opts = {}) {
+  const r = await fetch(url, opts);
+  if (r.status === 204) return null;
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Something went wrong');
+  return d;
+}
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+const words = (s) => (s.trim().match(/\S+/g) || []).length;
+const minutes = (w) => Math.max(1, Math.round(w / 200));
+function fmtDate(iso) {
+  const d = new Date(iso), now = new Date();
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 864e5);
+  if (diff === 0) return 'Today, ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (diff === 1) return 'Yesterday';
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+}
+const pct = (x) => x == null ? '—' : Math.round(x * 100) + '%';
+
+/* ---------------- theme ---------------- */
+function currentTheme() {
+  return document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+function paintThemeIcon() { $('themeBtn').querySelector('use').setAttribute('href', currentTheme() === 'dark' ? '#i-sun' : '#i-moon'); }
+$('themeBtn').onclick = () => {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next; paintThemeIcon();
+  try { localStorage.setItem('recapai:theme', next); } catch (e) {}
+};
+paintThemeIcon();
+
+/* ---------------- library ---------------- */
+async function loadLibrary() {
+  try {
+    const items = await api('/api/recaps?q=' + encodeURIComponent($('libSearch').value.trim()));
+    const q = $('libSearch').value.trim();
+    $('libCount').textContent = items.length ? items.length : '';
+    $('libList').innerHTML = items.map(it => `
+      <li class="lib-item${state.recap && state.recap.id === it.id ? ' active' : ''}">
+        <a href="#/r/${it.id}"><div class="t">${esc(it.title)}</div>
+        <div class="m"><span>${fmtDate(it.updated_at)}</span><span>${it.num_notes} notes · ${it.num_questions} Q</span>
+        ${it.best_score != null ? `<span class="pill">Best ${pct(it.best_score)}</span>` : ''}</div></a>
+      </li>`).join('') || `<li class="lib-empty">${q ? 'No recaps match that search.' : 'Recaps you create are saved here.'}</li>`;
+  } catch (e) { $('libList').innerHTML = `<li class="lib-empty">${esc(e.message)}</li>`; }
+}
+let searchTimer;
+$('libSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadLibrary, 180); });
+const closeDrawer = () => { $('sidebar').classList.remove('open'); $('scrim').classList.remove('open'); };
+$('libToggle').onclick = () => { $('sidebar').classList.add('open'); $('scrim').classList.add('open'); };
+$('scrim').onclick = closeDrawer;
+$('libList').addEventListener('click', (e) => { if (e.target.closest('a')) closeDrawer(); });
+
+/* ---------------- compose ---------------- */
+function updateCount() {
+  const w = words($('text').value);
+  $('count').textContent = w ? `${w.toLocaleString()} words · ~${minutes(w)} min read` : '';
+}
+$('text').addEventListener('input', updateCount);
 document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', async () => {
-  const r = await fetch('/sample/' + encodeURIComponent(b.dataset.sample));
-  const d = await r.json();
-  $('text').value = d.text || '';
-  $('file').value = '';
+  try {
+    const d = await api('/sample/' + encodeURIComponent(b.dataset.sample));
+    $('text').value = d.text || ''; clearFile(); updateCount();
+    if (!$('title').value) $('title').value = b.textContent.trim();
+  } catch (e) { showErr(e.message); }
 }));
+function setFile(f) {
+  $('fileRow').hidden = !f; $('fileName').textContent = f ? `${f.name} · ${(f.size / 1024).toFixed(0)} KB` : '';
+}
+function clearFile() { $('file').value = ''; setFile(null); }
+$('file').addEventListener('change', () => setFile($('file').files[0]));
+$('clearFile').onclick = clearFile;
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => {
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  const dt = new DataTransfer(); dt.items.add(f); $('file').files = dt.files; setFile(f);
+});
+function showErr(msg) { $('err').textContent = msg; $('err').hidden = !msg; }
 
 $('form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  $('err').style.display = 'none';
-  $('go').disabled = true; $('go').textContent = 'Working…';
+  e.preventDefault(); showErr('');
+  const go = $('go'); go.disabled = true; go.innerHTML = '<span class="spin"></span>Reading your lecture…';
   try {
-    const r = await fetch('/api/recap', { method: 'POST', body: new FormData($('form')) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || 'Something went wrong');
-    render(d);
-  } catch (err) {
-    $('err').textContent = err.message; $('err').style.display = 'block';
-  } finally {
-    $('go').disabled = false; $('go').textContent = 'Generate recap';
-  }
+    const d = await api('/api/recap', { method: 'POST', body: new FormData($('form')) });
+    state.recap = d; state.tab = 'notes';
+    $('form').reset(); clearFile(); updateCount();
+    location.hash = '#/r/' + d.id;
+    loadLibrary();
+  } catch (err) { showErr(err.message); }
+  finally { go.disabled = false; go.textContent = 'Create recap'; }
+});
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !$('composeView').hidden) { e.preventDefault(); $('form').requestSubmit(); }
 });
 
-let correct = 0, attempted = 0;
-function render(d) {
-  $('results').style.display = 'grid';
-  $('meta').textContent = `${d.notes.length} of ${d.num_input_sentences} sentences selected · ${d.similarity} similarity`;
-  $('notesList').innerHTML = d.notes.map(n => `<li>${esc(n.text)}</li>`).join('');
-  $('terms').innerHTML = d.key_terms.map(t => `<span class="chip">${esc(t.term)}</span>`).join('') || '<span class="meta">None found</span>';
-  correct = 0; attempted = 0; $('score').textContent = '';
-  $('quiz').innerHTML = d.quiz.map((q, i) => {
-    const fib = q.kind === 'fill_in_blank';
-    return `<div class="q" data-i="${i}" data-answer="${esc(q.answer)}" data-kind="${q.kind}">
-      <div class="tag">${i + 1}. ${fib ? 'Fill in the blank' : 'Short answer'}</div>
-      <div>${esc(q.question)}</div>
-      <input type="text" placeholder="${fib ? 'Your answer' : 'Your answer (self-check)'}">
-      <div class="actions">${fib ? '<button type="button" class="ghost check">Check</button>' : ''}<button type="button" class="ghost reveal">Show answer</button></div>
-      <div class="answer"><strong>Answer:</strong> ${esc(q.answer)}</div>
-    </div>`;
-  }).join('') || '<div class="meta">No questions could be generated.</div>';
-  document.querySelectorAll('.q').forEach(el => {
-    const ans = el.querySelector('.answer');
-    el.querySelector('.reveal').onclick = () => { ans.style.display = 'block'; };
-    const chk = el.querySelector('.check');
-    if (chk) chk.onclick = () => {
-      if (el.dataset.done) return;
-      const ok = norm(el.querySelector('input').value) === norm(el.dataset.answer);
-      el.classList.add(ok ? 'correct' : 'wrong'); el.dataset.done = '1';
-      ans.style.display = 'block';
-      attempted++; if (ok) correct++;
-      $('score').textContent = `· ${correct}/${attempted} correct`;
-    };
-  });
-  $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+/* ---------------- routing ---------------- */
+async function route() {
+  const m = location.hash.match(/^#\/r\/([\w-]+)/);
+  if (!m) { $('composeView').hidden = false; $('recapView').hidden = true; state.recap = null; document.title = 'RecapAI'; loadLibrary(); return; }
+  try {
+    if (!state.recap || state.recap.id !== m[1]) { state.recap = await api('/api/recaps/' + m[1]); state.tab = 'notes'; }
+    $('composeView').hidden = true; $('recapView').hidden = false;
+    renderRecap(); loadLibrary(); window.scrollTo({ top: 0 });
+  } catch (e) { toast(e.message); location.hash = '#/'; }
 }
-$('revealAll').onclick = () => document.querySelectorAll('.q .answer').forEach(a => a.style.display = 'block');
+window.addEventListener('hashchange', route);
+
+/* ---------------- recap ---------------- */
+function highlighter(terms) {
+  const list = [...new Set(terms.map(t => t.term).filter(Boolean))].sort((a, b) => b.length - a.length);
+  if (!list.length) return (s) => esc(s);
+  const re = new RegExp('\\b(' + list.map(t => reEsc(esc(t))).join('|') + ')\\b', 'gi');
+  return (s) => esc(s).replace(re, '<mark>$1</mark>');
+}
+
+function renderRecap() {
+  const rec = state.recap, d = rec.result, sentences = d.sentences || [];
+  document.title = rec.title + ' · RecapAI';
+  $('recapTitle').value = rec.title;
+  const lectureWords = d.word_count || words(rec.source_text || '');
+  const noteWords = d.notes.reduce((a, n) => a + words(n.text), 0);
+  $('recapMeta').textContent = `Created ${fmtDate(rec.created_at)} · ${lectureWords.toLocaleString()}-word lecture, ~${minutes(lectureWords)} min → ~${minutes(noteWords)} min of notes`;
+  $('stats').innerHTML = [
+    [d.notes.length, `notes from ${d.num_input_sentences} sentences`],
+    [d.key_terms.length, 'key terms'],
+    [d.quiz.length, 'quiz questions'],
+    [pct(rec.best_score), rec.attempts ? `best score · ${rec.attempts} attempt${rec.attempts > 1 ? 's' : ''}` : 'best score · not taken yet'],
+  ].map(([v, l]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+  const hl = highlighter(d.key_terms);
+  $('notesList').innerHTML = d.notes.map(n => `<li class="note">${hl(n.text)}
+      ${sentences.length ? `<div><button class="src-link" data-src="${n.index}">View in context <svg class="icon" style="width:13px;height:13px"><use href="#i-chev"/></svg></button></div>` : ''}</li>`).join('');
+  const maxScore = Math.max(...d.key_terms.map(t => t.score), 1e-9);
+  $('glossary').innerHTML = d.key_terms.map(t => {
+    const ctx = sentences[t.sentence_index];
+    const ctxHtml = ctx ? esc(ctx).replace(new RegExp('\\b(' + reEsc(esc(t.term)) + ')\\b', 'i'), '<mark>$1</mark>') : '';
+    return `<div class="term"><div class="name">${esc(t.term)}</div>${ctxHtml ? `<div class="ctx">${ctxHtml}</div>` : ''}
+      <div class="bar" title="Relevance"><span style="width:${Math.round(t.score / maxScore * 100)}%"></span></div></div>`;
+  }).join('') || '<div class="empty">No key terms found.</div>';
+
+  $('source').innerHTML = sentences.length
+    ? (() => { const used = new Set(d.notes.map(n => n.index));
+        return sentences.map((s, i) => `<span class="s${used.has(i) ? ' hl' : ''}" id="s-${i}">${esc(s)}</span>`).join(' '); })()
+    : `<div style="white-space:pre-wrap">${esc(rec.source_text)}</div>`;
+
+  const base = `/api/recaps/${rec.id}/export/`;
+  $('expMd').href = base + 'md'; $('expTxt').href = base + 'txt'; $('expAnki').href = base + 'anki';
+
+  buildDeck(); startQuiz(d.quiz.map((_, i) => i)); buildPrint();
+  $('nCards').textContent = state.deck.length; $('nQuiz').textContent = d.quiz.length;
+  setTab(state.tab);
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === tab)));
+  document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== tab);
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => setTab(t.dataset.tab));
+
+$('notesList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-src]'); if (!b) return;
+  setTab('source');
+  const el = $('s-' + b.dataset.src); if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('flash-target'); setTimeout(() => el.classList.remove('flash-target'), 1400);
+});
+
+async function saveTitle() {
+  const v = $('recapTitle').value.trim();
+  if (!v || !state.recap || v === state.recap.title) { $('recapTitle').value = state.recap ? state.recap.title : ''; return; }
+  try { state.recap = { ...state.recap, ...(await api('/api/recaps/' + state.recap.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: v }) })) };
+        document.title = v + ' · RecapAI'; buildPrint(); loadLibrary(); toast('Renamed'); }
+  catch (e) { toast(e.message); }
+}
+$('recapTitle').addEventListener('blur', saveTitle);
+$('recapTitle').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } if (e.key === 'Escape') { e.target.value = state.recap.title; e.target.blur(); } });
+
+$('copyNotes').onclick = async () => {
+  const d = state.recap.result;
+  const text = `${state.recap.title}\n\n` + d.notes.map(n => '• ' + n.text).join('\n') +
+    (d.key_terms.length ? '\n\nKey terms: ' + d.key_terms.map(t => t.term).join(', ') : '');
+  try { await navigator.clipboard.writeText(text); toast('Notes copied to clipboard'); } catch (e) { toast('Could not access the clipboard'); }
+};
+$('deleteBtn').onclick = async () => {
+  if (!confirm(`Delete “${state.recap.title}”? This cannot be undone.`)) return;
+  try { await api('/api/recaps/' + state.recap.id, { method: 'DELETE' }); state.recap = null; toast('Recap deleted'); location.hash = '#/'; }
+  catch (e) { toast(e.message); }
+};
+$('expPrint').onclick = () => { $('exportMenu').open = false; window.print(); };
+document.addEventListener('click', (e) => { if (!e.target.closest('#exportMenu')) $('exportMenu').open = false; });
+
+/* ---------------- flashcards ---------------- */
+function buildDeck() {
+  const d = state.recap.result, sentences = d.sentences || [];
+  const deck = [];
+  d.key_terms.forEach(t => {
+    const ctx = sentences[t.sentence_index];
+    if (ctx) deck.push({ kind: 'Key term', front: `<div class="big">${esc(t.term)}</div>`,
+      back: `<div class="body">${esc(ctx).replace(new RegExp('\\b(' + reEsc(esc(t.term)) + ')\\b', 'i'), '<mark>$1</mark>')}</div>` });
+  });
+  d.quiz.forEach(q => {
+    const fib = q.kind === 'fill_in_blank';
+    deck.push({ kind: fib ? 'Complete the sentence' : 'Question',
+      front: `<div class="body">${esc(q.question).replace('_____', '<span class="blank">____</span>')}</div>`,
+      back: `<div class="ans">${esc(q.answer)}</div>${fib ? `<div class="body" style="font-size:16px;color:var(--ink-2)">${esc(q.source_sentence)}</div>` : ''}` });
+  });
+  state.deck = deck; state.order = deck.map((_, i) => i); state.pos = 0;
+  state.known = new Set(store.get('recapai:known:' + state.recap.id, []));
+  showCard();
+}
+function showCard(flip = false) {
+  const n = state.deck.length;
+  if (!n) { $('cardFront').innerHTML = '<div class="empty">No flashcards for this recap.</div>'; $('cardBack').innerHTML = ''; $('deckProgress').textContent = ''; return; }
+  const idx = state.order[state.pos], c = state.deck[idx], known = state.known.has(idx);
+  $('flash').classList.toggle('flipped', flip);
+  const badge = known ? '<span class="known-badge pill" style="background:var(--ok-soft);color:var(--ok)">Known</span>' : '';
+  $('cardFront').innerHTML = `<span class="kind">${c.kind}</span>${badge}${c.front}<span class="flip-hint">Click or press Space to flip</span>`;
+  $('cardBack').innerHTML = `<span class="kind">Answer</span>${badge}${c.back}`;
+  const k = [...state.known].filter(i => i < n).length;
+  $('deckProgress').textContent = `Card ${state.pos + 1} of ${n} · ${k} known`;
+  $('deckMeter').style.width = (k / n * 100) + '%';
+}
+const flip = () => $('flash').classList.toggle('flipped');
+const move = (step) => { if (!state.deck.length) return; state.pos = (state.pos + step + state.deck.length) % state.deck.length; showCard(); };
+function mark(known) {
+  if (!state.deck.length) return;
+  const idx = state.order[state.pos];
+  known ? state.known.add(idx) : state.known.delete(idx);
+  store.set('recapai:known:' + state.recap.id, [...state.known]);
+  if (known && state.known.size >= state.deck.length) { showCard(); toast('You know every card in this deck 🎉'); return; }
+  move(1);
+}
+$('flash').onclick = flip;
+$('prevCard').onclick = () => move(-1);
+$('nextCard').onclick = () => move(1);
+$('knownBtn').onclick = () => mark(true);
+$('learningBtn').onclick = () => mark(false);
+$('shuffleBtn').onclick = () => {
+  for (let i = state.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [state.order[i], state.order[j]] = [state.order[j], state.order[i]]; }
+  state.pos = 0; showCard(); toast('Deck shuffled');
+};
+$('resetKnown').onclick = () => { state.known.clear(); store.set('recapai:known:' + state.recap.id, []); showCard(); };
+document.addEventListener('keydown', (e) => {
+  if ($('recapView').hidden || state.tab !== 'cards' || e.target.closest('input, textarea, select')) return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); }
+  else if (e.key === 'ArrowRight') move(1);
+  else if (e.key === 'ArrowLeft') move(-1);
+  else if (e.key === '1') mark(false);
+  else if (e.key === '2') mark(true);
+});
+
+/* ---------------- quiz ---------------- */
+const norm = (s) => s.toLowerCase().replace(/[^a-z0-9* ]/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m || !n) return m || n;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function grade(given, answer) {
+  const g = norm(given), a = norm(answer);
+  if (!g) return 'wrong';
+  if (g === a) return 'exact';
+  const tol = a.length >= 5 ? Math.max(1, Math.floor(a.length * 0.15)) : 0;
+  return lev(g, a) <= tol ? 'close' : 'wrong';
+}
+
+function startQuiz(indices) {
+  state.round = indices; state.answers = {}; state.fullRound = indices.length === state.recap.result.quiz.length;
+  $('quizResult').innerHTML = '';
+  const qs = state.recap.result.quiz;
+  $('quiz').innerHTML = indices.map((qi, k) => {
+    const q = qs[qi], fib = q.kind === 'fill_in_blank';
+    const text = esc(q.question).replace('_____', '<span class="blank">_____</span>');
+    return `<div class="q" data-qi="${qi}">
+      <div class="q-head"><span class="q-num">${k + 1}</span><span class="q-kind">${fib ? 'Fill in the blank' : 'Short answer'}</span></div>
+      <p class="q-text">${text}</p>
+      ${fib
+        ? `<div class="q-row"><input class="text-input" type="text" placeholder="Type the missing words" aria-label="Your answer">
+             <button class="btn primary check" type="button">Check</button></div>
+           <div class="q-tools"><button class="btn small quiet giveup" type="button">Show answer</button></div>`
+        : `<textarea class="text-input" placeholder="Answer in your own words, then compare" aria-label="Your answer"></textarea>
+           <div class="q-tools"><button class="btn small reveal" type="button">Reveal answer</button></div>`}
+      <div class="q-feedback" hidden></div>
+    </div>`;
+  }).join('') || '<div class="empty">No questions could be generated for this lecture.</div>';
+  updateQuizProgress();
+}
+function updateQuizProgress() {
+  const total = state.round.length, done = Object.keys(state.answers).length;
+  const right = Object.values(state.answers).filter(Boolean).length;
+  $('quizBar').style.width = total ? (done / total * 100) + '%' : '0';
+  $('quizCount').textContent = total ? `${done}/${total} answered · ${right} correct` : '';
+  if (total && done === total) finishQuiz(right, total);
+}
+async function finishQuiz(right, total) {
+  const missed = state.round.filter(qi => !state.answers[qi]);
+  const p = right / total;
+  const msg = p === 1 ? 'Perfect — you have this lecture down.' : p >= .7 ? 'Solid work. Review the ones you missed.' : 'Worth another pass. Try the flashcards, then retry.';
+  $('quizResult').innerHTML = `<div class="card result"><div class="score">${right}/${total}</div><p>${msg}${state.fullRound ? '' : ' (practice round)'}</p>
+    <div class="btns">${missed.length ? '<button class="btn primary" id="retryMissed">Retry missed (' + missed.length + ')</button>' : ''}
+    <button class="btn" id="restartQuiz">Start over</button></div></div>`;
+  $('retryMissed') && ($('retryMissed').onclick = () => { startQuiz(missed); window.scrollTo({ top: $('quiz').offsetTop - 140, behavior: 'smooth' }); });
+  $('restartQuiz').onclick = () => startQuiz(state.recap.result.quiz.map((_, i) => i));
+  $('quizResult').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (state.fullRound) {
+    try {
+      const upd = await api('/api/recaps/' + state.recap.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ score: p }) });
+      state.recap.best_score = upd.best_score; state.recap.attempts = upd.attempts; state.recap.last_score = upd.last_score;
+      const stat = $('stats').children[3];
+      if (stat) stat.innerHTML = `<div class="v">${pct(upd.best_score)}</div><div class="l">best score · ${upd.attempts} attempt${upd.attempts > 1 ? 's' : ''}</div>`;
+      loadLibrary();
+    } catch (e) { /* score saving is best-effort */ }
+  }
+}
+function settle(el, ok, html) {
+  const qi = +el.dataset.qi; if (qi in state.answers) return;
+  state.answers[qi] = ok;
+  el.classList.add(ok ? 'correct' : 'wrong');
+  el.querySelectorAll('input, textarea, .check, .giveup, .reveal').forEach(x => x.disabled = true);
+  const fb = el.querySelector('.q-feedback'); fb.innerHTML = html; fb.hidden = false;
+  el.querySelector('.self-grade')?.remove();
+  updateQuizProgress();
+}
+$('quiz').addEventListener('click', (e) => {
+  const el = e.target.closest('.q'); if (!el) return;
+  const q = state.recap.result.quiz[+el.dataset.qi];
+  if (e.target.closest('.check')) {
+    const r = grade(el.querySelector('input').value, q.answer);
+    if (r === 'wrong') settle(el, false, `<span class="verdict">Not quite.</span> The answer is <strong>${esc(q.answer)}</strong>.`);
+    else settle(el, true, `<span class="verdict">Correct${r === 'close' ? ' — accepted with a small typo' : ''}.</span>${r === 'close' ? ` Exact answer: <strong>${esc(q.answer)}</strong>.` : ''}`);
+  } else if (e.target.closest('.giveup')) {
+    settle(el, false, `<span class="verdict">Answer:</span> <strong>${esc(q.answer)}</strong>`);
+  } else if (e.target.closest('.reveal')) {
+    const fb = el.querySelector('.q-feedback');
+    fb.innerHTML = `<strong>Model answer:</strong> ${esc(q.answer)}<div class="from">“${esc(q.source_sentence)}”</div>`; fb.hidden = false;
+    e.target.closest('.reveal').remove();
+    el.querySelector('.q-tools').insertAdjacentHTML('beforeend', `<div class="self-grade"><span class="hint" style="align-self:center">How did you do?</span>
+      <button class="btn small known-btn" data-self="1">I got it</button><button class="btn small learning-btn" data-self="0">I missed it</button></div>`);
+  } else if (e.target.closest('[data-self]')) {
+    const ok = e.target.closest('[data-self]').dataset.self === '1';
+    settle(el, ok, `<span class="verdict">${ok ? 'Marked correct.' : 'Marked for review.'}</span> <strong>Model answer:</strong> ${esc(q.answer)}`);
+  }
+});
+$('quiz').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); e.target.closest('.q').querySelector('.check').click();
+    const next = e.target.closest('.q').nextElementSibling?.querySelector('input:not(:disabled), textarea:not(:disabled)'); next?.focus(); }
+});
+
+/* ---------------- print handout ---------------- */
+function buildPrint() {
+  const rec = state.recap, d = rec.result;
+  $('printView').innerHTML = `<h1>${esc(rec.title)}</h1><div class="pmeta">RecapAI · ${new Date(rec.created_at).toLocaleDateString()}</div>
+    <h2>Notes</h2><ul>${d.notes.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul>
+    ${d.key_terms.length ? `<h2>Key terms</h2><p>${d.key_terms.map(t => `<strong>${esc(t.term)}</strong>`).join(' · ')}</p>` : ''}
+    ${d.quiz.length ? `<h2>Quiz</h2><ol>${d.quiz.map(q => `<li>${esc(q.question)}</li>`).join('')}</ol>
+    <div class="answers"><h2>Answer key</h2><ol>${d.quiz.map(q => `<li>${esc(q.answer)}</li>`).join('')}</ol></div>` : ''}`;
+}
+
+updateCount();
+route();
 </script>
 </body>
 </html>

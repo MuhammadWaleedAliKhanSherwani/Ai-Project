@@ -67,6 +67,18 @@ cat notes.txt | python -m recapai recap - --format json
 python -m recapai web
 ```
 
+### Web app
+
+Open http://127.0.0.1:5000 after `python -m recapai web`.
+
+- **Create**: paste text, or drag in a PDF, PowerPoint, Markdown or text file. Pick a note length (Auto, Brief, Standard or Detailed) and a number of questions. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to generate.
+- **Library**: every recap is saved, searchable and renamable. The recaps live in a SQLite file at `~/.recapai/library.db`; set `RECAPAI_DB` to use a different path.
+- **Notes**: key terms are highlighted. Each note has a *View in context* link that jumps to its place in the original lecture (the **Source** tab).
+- **Flashcards**: one card per key term and per quiz question. Flip a card with <kbd>Space</kbd>, move with <kbd>←</kbd>/<kbd>→</kbd>, mark cards you know, and shuffle the deck.
+- **Quiz**: typing answers allows small typos. Short-answer questions are graded by you. The app keeps your best and latest scores and offers *Retry missed*.
+- **Export**: Markdown, plain text, flashcard CSV (imports into Anki or Quizlet), or print/save-as-PDF handout with an answer key.
+- Light and dark themes.
+
 ## Evaluation (Milestone 2, §4)
 
 ### 1. Build the reference set

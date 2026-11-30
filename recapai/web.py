@@ -1,27 +1,50 @@
-"""Output Layer (browser): a small Flask app to paste/upload a lecture and
-review the generated notes and take the quiz."""
+"""Output Layer (browser): a Flask app to turn lectures into notes, flashcards
+and quizzes, and keep them in a searchable library."""
 
 from __future__ import annotations
 
+import re
 import tempfile
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request
 
 from .input_handler import load_file
+from .output import anki_csv_from_dict, markdown_from_dict, text_from_dict
 from .pipeline import RecapAI
+from .storage import Library
 from .summarizer import SIMILARITIES
 
 ALLOWED = {".txt", ".md", ".pdf", ".pptx"}
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
+# Summary length presets: fraction of the lecture kept as notes (None = auto).
+LENGTHS = {"short": 0.12, "medium": 0.25, "long": 0.4}
 
 
-def create_app() -> Flask:
+def _title_from(text: str, filename: str | None) -> str:
+    if filename:
+        stem = Path(filename).stem.replace("_", " ").replace("-", " ").strip()
+        if stem:
+            return stem[:1].upper() + stem[1:]
+    first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "Untitled lecture")
+    first = re.sub(r"^[#*\-\s]+", "", first)
+    return (first[:60] + "…") if len(first) > 60 else first
+
+
+def _slug(title: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]+", "-", title).strip("-").lower() or "recap"
+
+
+def create_app(db_path: str | Path | None = None) -> Flask:
     app = Flask(__name__, template_folder=str(Path(__file__).parent / "templates"))
     app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
+    library = Library(db_path)
 
     def samples() -> list[str]:
         return sorted(p.name for p in SAMPLES_DIR.glob("*.txt")) if SAMPLES_DIR.exists() else []
+
+    def not_found():
+        return jsonify({"error": "Recap not found"}), 404
 
     @app.get("/")
     def index():
@@ -38,8 +61,10 @@ def create_app() -> Flask:
     def recap():
         text = request.form.get("text", "")
         upload = request.files.get("file")
+        filename = None
         if upload and upload.filename:
-            suffix = Path(upload.filename).suffix.lower()
+            filename = upload.filename
+            suffix = Path(filename).suffix.lower()
             if suffix not in ALLOWED:
                 return jsonify({"error": f"Unsupported file type {suffix}"}), 400
             with tempfile.TemporaryDirectory() as tmp:
@@ -62,11 +87,62 @@ def create_app() -> Flask:
         similarity = request.form.get("similarity", "tfidf")
         if similarity not in SIMILARITIES:
             similarity = "tfidf"
+        length = request.form.get("length", "auto")
         engine = RecapAI(num_notes=as_int("notes", None), num_questions=as_int("questions", 10),
-                         similarity=similarity)
+                         similarity=similarity, note_fraction=LENGTHS.get(length))
         result = engine.run(text)
         if not result.notes:
             return jsonify({"error": "Not enough text to summarise — try a longer lecture."}), 400
-        return jsonify(result.to_dict())
+
+        data = result.to_dict()
+        data["sentences"] = result.document.sentences
+        data["word_count"] = len(text.split())
+        title = (request.form.get("title") or "").strip() or _title_from(text, filename)
+        settings = {"similarity": similarity, "length": length,
+                    "questions": engine.num_questions, "notes": as_int("notes", None)}
+        return jsonify(library.create(title[:200], text, settings, data))
+
+    @app.get("/api/recaps")
+    def list_recaps():
+        return jsonify(library.list(request.args.get("q", "").strip()))
+
+    @app.get("/api/recaps/<rid>")
+    def get_recap(rid: str):
+        rec = library.get(rid)
+        return jsonify(rec) if rec else not_found()
+
+    @app.patch("/api/recaps/<rid>")
+    def update_recap(rid: str):
+        if library.get(rid) is None:
+            return not_found()
+        body = request.get_json(silent=True) or {}
+        rec = None
+        if isinstance(body.get("title"), str) and body["title"].strip():
+            rec = library.rename(rid, body["title"].strip()[:200])
+        if isinstance(body.get("score"), (int, float)):
+            rec = library.record_score(rid, body["score"])
+        return jsonify(rec or library.get(rid))
+
+    @app.delete("/api/recaps/<rid>")
+    def delete_recap(rid: str):
+        return ("", 204) if library.delete(rid) else not_found()
+
+    @app.get("/api/recaps/<rid>/export/<fmt>")
+    def export_recap(rid: str, fmt: str):
+        rec = library.get(rid)
+        if rec is None:
+            return not_found()
+        d, title = rec["result"], rec["title"]
+        answers = request.args.get("answers", "1") != "0"
+        if fmt == "md":
+            body, mime, ext = markdown_from_dict(d, title=title, show_answers=answers), "text/markdown", "md"
+        elif fmt == "txt":
+            body, mime, ext = text_from_dict(d, title=title, show_answers=answers), "text/plain", "txt"
+        elif fmt == "anki":
+            body, mime, ext = anki_csv_from_dict(d, d.get("sentences")), "text/csv", "csv"
+        else:
+            return jsonify({"error": f"Unknown export format {fmt}"}), 400
+        return Response(body, mimetype=f"{mime}; charset=utf-8", headers={
+            "Content-Disposition": f'attachment; filename="{_slug(title)}.{ext}"'})
 
     return app

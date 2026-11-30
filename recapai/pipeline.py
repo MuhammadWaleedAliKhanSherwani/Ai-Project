@@ -26,7 +26,8 @@ class RecapResult:
             "num_input_sentences": self.num_sentences,
             "similarity": self.similarity,
             "notes": [{"index": n.index, "text": n.text, "score": round(n.score, 5)} for n in self.notes],
-            "key_terms": [{"term": t.phrase, "score": round(t.score, 4)} for t in self.key_terms],
+            "key_terms": [{"term": t.phrase, "score": round(t.score, 4), "sentence_index": t.sentence_index}
+                          for t in self.key_terms],
             "quiz": [q.to_dict() for q in self.quiz],
         }
 
@@ -36,8 +37,9 @@ class RecapAI:
 
     def __init__(self, num_notes: int | None = None, num_questions: int = 10,
                  similarity: str = "tfidf", num_key_terms: int = 10,
-                 include_short_answer: bool = True):
+                 include_short_answer: bool = True, note_fraction: float | None = None):
         self.num_notes = num_notes
+        self.note_fraction = note_fraction
         self.num_questions = num_questions
         self.similarity = similarity
         self.num_key_terms = num_key_terms
@@ -46,6 +48,8 @@ class RecapAI:
     def _note_count(self, n_sentences: int) -> int:
         if self.num_notes:
             return self.num_notes
+        if self.note_fraction:
+            return max(2, min(25, round(n_sentences * self.note_fraction)))
         # default: ~25% of the lecture, clamped to 3..12 sentences
         return max(3, min(12, round(n_sentences * 0.25)))
 
