@@ -1,0 +1,15 @@
+{
+  "id": "comp360_ai_l14_classifier_evaluation",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_ai_l14_classifier_evaluation.txt",
+  "annotator": "Maheen",
+  "gold_sentences": [
+    "Prevents \"overfitting\" (memorizing training data instead of learning general patterns).",
+    "Provides a more reliable estimate of model performance by utilizing the entire dataset for training and testing.",
+    "Key trade-off: LOO maximizes the training data available per iteration, while K-fold is generally more computationally efficient and often provides more stable estimates.",
+    "– Accuracy can be of little help, if classes are severely unbalanced.",
+    "When a model is trained, our goal is to achieve good generalization — the ability to perform well on unseen data.",
+    "High variance means the model captures noise along with the signal (data)."
+  ]
+}

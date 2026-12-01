@@ -3,11 +3,11 @@
   "course": "COMP 360",
   "format": "slides",
   "source": "../lectures/lecture_12.txt",
-  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "annotator": "Maheen",
   "gold_sentences": [
     "Entropy measures the uncertainty, disorder, or chaos in a group of objects.",
-    "Entropy is calculated based on the probabilities of each possible outcomes of the event.",
     "Entropy is maximum if in a class there are an equal number of objects from different attributes (like the group has 50 cats and 50 dogs), and this is minimum if the node is pure.",
+    "we aim for pure or uniform classes at the leaf nodes.",
     "The ID3 algorithm for decision tree construction generates levels in the tree by splitting those states (attributes) that achieve the greatest reduction in entropy.",
     "Tree is constructed in a top-down, recursive, divide-and-conquer manner.",
     "Represent the knowledge in the form of IF-THEN rules."

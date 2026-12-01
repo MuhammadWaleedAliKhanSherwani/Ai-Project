@@ -1,0 +1,15 @@
+{
+  "id": "parallel_lec6_decomposition_techniques",
+  "course": "Parallel Computing",
+  "format": "slides",
+  "source": "../lectures/parallel_lec6_decomposition_techniques.txt",
+  "annotator": "Maheen",
+  "gold_sentences": [
+    "The recursive- and data-decomposition techniques are relatively general purpose as they can be used to decompose a wide variety of problems.",
+    "On the other hand, speculative- and exploratory-decomposition techniques are more of a special purpose nature because they apply to specific classes of problems.",
+    "The divide-and-conquer strategy results in natural concurrency, as different subproblems can be solved concurrently.",
+    "In the first step, the data on which the computations are performed is partitioned, and in the second step, this data partitioning is used to induce a partitioning of the computations into tasks.",
+    "In speculative decomposition, the input at a branch leading to multiple parallel tasks is unknown, whereas in exploratory decomposition, the output of the multiple tasks originating at a branch is unknown.",
+    "In order to achieve a small execution time, the overheads of executing the tasks in parallel must be minimized."
+  ]
+}

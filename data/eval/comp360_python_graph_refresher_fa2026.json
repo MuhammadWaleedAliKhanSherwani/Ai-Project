@@ -3,12 +3,12 @@
   "course": "COMP 360",
   "format": "slides",
   "source": "../lectures/comp360_python_graph_refresher_fa2026.txt",
-  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "annotator": "Maheen",
   "gold_sentences": [
     "In AI search problems, graphs are commonly represented using dictionaries where each key is a node and the value is a list of neighboring nodes.",
     "For an undirected graph, a connection works both ways.",
-    "Cafeteria should also be connected back to Science Block.",
     "Search algorithms can operate on graph representations like this.",
-    "Understanding how nodes and neighbors are stored will help you observe how a search process explores a problem space in Lab 1 and prepare for BFS, DFS, and UCS in Week 2."
+    "Understanding how nodes and neighbors are stored will help you observe how a search process explores a problem space in Lab 1 and prepare for BFS, DFS, and UCS in Week 2.",
+    "The goal is to recognize how a graph is stored so you can work with the provided Lab 1 code."
   ]
 }

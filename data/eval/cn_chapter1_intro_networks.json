@@ -1,0 +1,15 @@
+{
+  "id": "cn_chapter1_intro_networks",
+  "course": "Computer Networks",
+  "format": "slides",
+  "source": "../lectures/cn_chapter1_intro_networks.txt",
+  "annotator": "Maheen",
+  "gold_sentences": [
+    "Infrastructure that provides services to applications.",
+    "Store and forward: entire packet must arrive at router before it can be transmitted on next link.",
+    "packets will queue, waiting to be transmitted on output link packets can be dropped (lost) if memory (buffer) in router fills up.",
+    "Packet switching versus circuit switching great for \"bursty\" data – sometimes has data to send, but at other times not resource sharing simpler, no call setup excessive congestion possible: packet delay and loss due to buffer overflow protocols needed for reliable data transfer, congestion control.",
+    "Denial of Service (DoS): attackers make resources (server, bandwidth) unavailable to legitimate traffic by overwhelming resource with bogus traffic.",
+    "Example: organization of air travel ticket (purchase) baggage (check) gates (load) runway takeoff airplane routing ticket (complain) baggage (claim) gates (unload) runway landing airplane routing airplane routing layers: each layer implements a service via its own internal-layer actions relying on services provided by layer below."
+  ]
+}

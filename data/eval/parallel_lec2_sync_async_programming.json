@@ -1,0 +1,15 @@
+{
+  "id": "parallel_lec2_sync_async_programming",
+  "course": "Parallel Computing",
+  "format": "slides",
+  "source": "../lectures/parallel_lec2_sync_async_programming.txt",
+  "annotator": "Maheen",
+  "gold_sentences": [
+    "An asynchronous model allows multiple things to happen concurrently.",
+    "When your program calls a long-running function, it doesn't block the execution flow, and your program continues to run.",
+    "In asynchronous programming, instead, each task can decide when to give up the CPU and therefore suspend its execution.",
+    "In addition, with asynchronous programming alone, we do not achieve true concurrency; there is still only one task running at any given time, which removes most race conditions from our code.",
+    "Essentially, generators are a simple way to write iterators without the need for defining classes with their __iter__ and __next__ methods.",
+    "A coroutine is simply a type of function that can suspend and resume its execution at well-defined locations in its code (via yield expressions)."
+  ]
+}

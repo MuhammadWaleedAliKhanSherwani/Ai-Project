@@ -3,10 +3,10 @@
   "course": "COMP 360",
   "format": "slides",
   "source": "../lectures/comp360_fa26_week6_knowledge_representation_logic_prolog.txt",
-  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "annotator": "Maheen",
   "gold_sentences": [
     "Logic gives us the representation; Prolog lets us work with it.",
-    "A query asks whether the knowledge base can satisfy a goal.",
+    "`:-` can be read informally as IF.",
     "This matching process is called unification.",
     "If a choice later fails, Prolog can return to an earlier choice point and try another alternative.",
     "Representation determines what the system is able to reason about.",

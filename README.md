@@ -37,8 +37,8 @@ Lecture text ─► Input Handler ─► Preprocessing ─► TextRank Summariza
 
 The TextRank graph can use three edge weights, chosen with `--similarity`:
 
-- `bm25` (default): a symmetrised BM25 similarity. It is the default because it scored best in the evaluation below.
-- `tfidf`: cosine similarity of TF-IDF sentence vectors. This was the original default.
+- `bm25` (default): a symmetrised BM25 similarity. It is the default because it tied for the best ROUGE-1 score in the evaluation below and was best on the earlier AI-drafted reference set.
+- `tfidf`: cosine similarity of TF-IDF sentence vectors. This was the original default. It was the weakest of the three on every measure, which is why the default was changed.
 - `overlap`: the original TextRank word-overlap measure.
 
 ## Setup
@@ -113,28 +113,62 @@ The report gives the percentage of questions that are usable as-is, usable with 
 
 ### Reference set and current results
 
-- `data/lectures/` holds text extracted from 14 real COMP 360 (Fall 2026) documents: 13 slide decks and one reader (Week 2, priority queues and UCS). The folder is gitignored because it contains instructor material. To reproduce the evaluation, extract the same documents into it (for example with `recapai.input_handler.load_file`).
-- `data/eval/` holds one reference file per lecture with 5–6 gold sentences.
+- `data/eval/` holds the **main reference set**: 12 lectures from 4 courses, each with 5–6 gold sentences marked by a team member (Maheen) from the numbered sentence list, before looking at the system's output.
+
+  | Course | Lectures |
+  |---|---|
+  | COMP 360 Introduction to AI | 8 (7 slide decks, 1 reader in `notes` format) |
+  | Parallel Computing | 2 |
+  | Software Engineering | 1 |
+  | Computer Networks | 1 |
+
+- `data/eval_ai_draft/` holds 8 more COMP 360 lectures whose gold sentences are **AI drafts**: an AI annotator chose them from the numbered sentence lists without seeing system output. They are kept apart from the main results and used only as a secondary check.
+- `data/lectures/` holds the extracted lecture text that the reference files point to. The folder is gitignored because it contains instructor material, so the evaluation cannot be re-run from the repository alone. To reproduce it, extract the same documents into that folder (for example with `recapai.input_handler.load_file`).
 - `data/samples/` holds four short demo lectures written to exercise the pipeline. They are not part of the evaluation.
 
-> **Annotation status:** the gold sentences in `data/eval/` are **AI draft annotations**. An annotator chose them from the numbered sentence lists only, without seeing any system output. They are not yet the team's own annotations. The plan (Milestone 2, §2) calls for a team member to mark them, so review or redo them with `python -m recapai annotate` and re-run `evaluate` before you report final numbers. The `annotator` field in each file records who made the picks.
-
-Results on the 14 lectures (`results/eval_report.md`):
+Main results on the 12 team-annotated lectures (`results/eval_report.md`):
 
 | System | ROUGE-1 F1 | ROUGE-2 F1 | Sentence F1 |
 |---|---|---|---|
-| TextRank, BM25 similarity (default) | **0.466** | **0.314** | **0.295** |
-| TextRank, overlap similarity | 0.444 | 0.296 | 0.290 |
-| TextRank, TF-IDF similarity (original default) | 0.399 | 0.211 | 0.193 |
-| Lede (first *k* sentences) | 0.327 | 0.167 | 0.143 |
-| Random (25 seeds) | 0.339 | 0.170 | 0.147 |
+| TextRank, BM25 similarity (default) | **0.523** | 0.349 | 0.300 |
+| TextRank, overlap similarity | 0.522 | **0.360** | **0.314** |
+| TextRank, TF-IDF similarity (original default) | 0.480 | 0.284 | 0.217 |
+| Lede (first *k* sentences) | 0.463 | 0.309 | 0.253 |
+| Random (25 seeds) | 0.376 | 0.186 | 0.153 |
 
-- All three TextRank variants beat both baselines on average.
-- The paired bootstrap confidence intervals show BM25 and overlap ahead of **both** baselines with significance.
-- TF-IDF is significantly ahead of random but not of lede.
-- This matches Barrios et al. (2016): the choice of similarity function matters. BM25 beats TF-IDF on 11 of 14 lectures.
+Paired comparison on ROUGE-1 F1 (per lecture, 95% bootstrap confidence interval):
 
-See `results/quiz_review_report.md` for the quiz usability review.
+| System | vs random | vs lede |
+|---|---|---|
+| BM25 | 11/12 wins, +0.147 [+0.090, +0.202], **significant** | 6/12 wins, +0.060 [−0.036, +0.162], not significant |
+| Overlap | 11/12 wins, +0.146 [+0.085, +0.204], **significant** | 8/12 wins, +0.059 [−0.022, +0.144], not significant |
+| TF-IDF | 11/12 wins, +0.104 [+0.053, +0.157], **significant** | 5/12 wins, +0.017 [−0.068, +0.109], not significant |
+
+What the results show:
+
+- **TextRank finds the important sentences far better than chance.** All three variants beat the random baseline on 11 of 12 lectures, and the gain is significant.
+- **TextRank does not reliably beat the lead baseline.** BM25 and overlap are ahead of lede on average, but the confidence intervals include zero. On ROUGE-2 and sentence F1, lede is ahead of the TF-IDF variant.
+- **Why lede is strong here:** 34% of the team's gold sentences come from the first quarter of each lecture, because lectures tend to open with definitions and the main idea. Lede gets those for free. TextRank does not use sentence position, so its advantage shows on lectures where the key content is spread out (Computer Networks chapter 1: BM25 0.391 vs lede 0.120; decision trees: 0.642 vs 0.294). Lede wins on lectures that state their key definitions up front (machine-learning intro: lede 0.685 vs BM25 0.496).
+- **The similarity function matters** (Barrios et al., 2016). BM25 and overlap are effectively tied (0.523 vs 0.522 ROUGE-1). TF-IDF, the original default, is the weakest variant on every measure.
+
+**Iteration: changing the default similarity.** The first version of RecapAI used TF-IDF similarity. After comparing the three similarity functions, the team made BM25 the default, because TF-IDF was consistently the weakest and BM25 was tied for best.
+
+**Secondary check (8 AI-drafted lectures, `results/ai_draft_check/eval_report.md`):** BM25 (ROUGE-1 0.408) and overlap (0.418) beat both lede (0.247) and random (0.293) with significance, and TF-IDF (0.341) is again the weakest TextRank variant. Only 23% of the AI-drafted gold sentences come from the first quarter of a lecture, which explains why lede is much weaker on this set. The gap between the two sets shows that the scores depend on who marks the reference sentences.
+
+**Quiz usability review** (`results/quiz_review_report.md`). A team member (Maheen) rated 60 questions, 5 per lecture from the 12 main lectures, generated with the BM25 default:
+
+| Question type | Rated | Usable as-is | Minor editing | Not usable | Usable total |
+|---|---|---|---|---|---|
+| all | 60 | 28 (47%) | 22 (37%) | 10 (17%) | **83%** |
+| fill-in-the-blank | 35 | 20 (57%) | 12 (34%) | 3 (9%) | **91%** |
+| short-answer | 25 | 8 (32%) | 10 (40%) | 7 (28%) | **72%** |
+
+- Fill-in-the-blank questions are more reliable than short-answer ones.
+- Most problems come from the slide text, not from the question templates: slide table headers, diagram labels and merged bullet points become "sentences" (genetic algorithms had 3 of 5 unusable).
+- Other recurring problems: blanking a generic word ("data") instead of the key concept, splitting a multi-word term ("Hill | climbing"), questions that lack context ("What does the algorithm do?"), and occasional grammar errors in short-answer questions.
+- Lectures with clean, sentence-like text (both Parallel lectures, Software Engineering, the machine-learning lectures) had all 5 questions usable.
+
+An earlier AI-drafted review of 135 questions, made with the old TF-IDF default, is kept in `results/ai_draft_check/quiz_review_report_ai_draft.md` for reference (41% usable).
 
 ## Tests
 
@@ -150,8 +184,10 @@ python -m pytest
 - Short-answer questions use definition-style templates ("X is…", "X refers to…", "X is used to…"). Other sentences fall back to a generic "explain this concept" prompt.
 - Heavily bulleted slides are turned into sentences heuristically, so the notes may be less fluent than notes from transcripts.
 - pdfplumber reads two-column slides row by row, so sentences from side-by-side columns can be merged into one garbled line.
-- The reference set covers one course (COMP 360) and is mostly slides: 13 decks and one reader. The plan asked for 2–3 courses and a mix of slides, transcripts and notes, so the per-format breakdown is not yet meaningful.
-- The reference set is small and annotated by the team, which limits statistical confidence.
+- The main reference set has 12 lectures from 4 courses, but 11 of them are slide decks and only one is a reader (notes). There are no transcripts, so the per-format breakdown is not meaningful.
+- The 12 lectures were annotated by one team member. With a single annotator there is no inter-annotator agreement, and the scores reflect one person's idea of what is important. The AI-drafted set shows that a different annotator can change the conclusions.
+- The reference set is small, which limits statistical confidence.
+- TextRank ignores sentence position. A hybrid that gives early sentences a small boost could combine its strengths with the lead baseline's.
 
 ## References
 

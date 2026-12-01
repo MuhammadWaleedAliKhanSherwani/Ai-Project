@@ -1,0 +1,15 @@
+{
+  "id": "comp360_ai_l10_machine_learning_intro",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_ai_l10_machine_learning_intro.txt",
+  "annotator": "Maheen",
+  "gold_sentences": [
+    "In general, Machine Learning involves learning patterns from data to perform a task better over time, rather than following explicitly programmed rules.",
+    "\"A computer program is said to learn from experience 𝐸 with respect to some class of tasks 𝑇 and performance measure 𝑃 if its performance at tasks in 𝑇, as measured by 𝑃, improves with experience 𝐸.\".",
+    "Supervised Learning is a type of machine learning where the model is trained on a labeled dataset.",
+    "In classification, the goal is to predict discrete labels or categories for the input data.",
+    "In regression, the goal is to predict a continuous numerical value.",
+    "Unsupervised Learning is a type of machine learning where the model is trained on data without labeled outputs."
+  ]
+}

@@ -3,11 +3,12 @@
   "course": "COMP 360",
   "format": "slides",
   "source": "../lectures/comp360_fa26_week5_ga_revised.txt",
-  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "annotator": "Maheen",
   "gold_sentences": [
+    "Hill climbing improves one candidate at a time.",
     "GA maintains several candidates simultaneously.",
     "Variation can explore combinations a single local move misses.",
-    "Selection determines which solutions are preferred.",
+    "It can improve, worsen, or leave fitness unchanged.",
     "Strong selection + low mutation can reduce diversity.",
     "Elitism preserves the best known candidate, but does not solve diversity."
   ]

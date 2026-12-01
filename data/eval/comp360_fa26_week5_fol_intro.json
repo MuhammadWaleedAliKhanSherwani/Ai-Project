@@ -3,12 +3,13 @@
   "course": "COMP 360",
   "format": "slides",
   "source": "../lectures/comp360_fa26_week5_fol_intro.txt",
-  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "annotator": "Maheen",
   "gold_sentences": [
     "Enter First Order Logic (FOL): can express general rules.",
+    "One rule can apply to many individuals.",
     "Universal rules often use implication.",
     "Existential examples often use conjunction.",
-    "Inference lets us derive new knowledge from facts and rules.",
-    "FOL provides objects, relations and quantifiers."
+    "ASK a question; TELL adds knowledge.",
+    "Inference lets us derive new knowledge from facts and rules."
   ]
 }

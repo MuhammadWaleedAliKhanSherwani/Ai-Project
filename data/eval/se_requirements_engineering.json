@@ -1,0 +1,15 @@
+{
+  "id": "se_requirements_engineering",
+  "course": "Software Engineering",
+  "format": "slides",
+  "source": "../lectures/se_requirements_engineering.txt",
+  "annotator": "Maheen",
+  "gold_sentences": [
+    "The process of establishing the services that the customer requires from a system and the constraints under which it operates and is developed.",
+    "Functional requirements are statements of the services that the system must provide or are descriptions of how some computations must be carried out.",
+    "They often relate to the emergent properties of the system and therefore apply to the system as a whole.",
+    "The requirements engineering process is an iterative process including requirements elicitation, specification and validation.",
+    "Fixing a requirements error after delivery may cost up to 100 times the cost of fixing an implementation error.",
+    "Requirements management is the process of managing and controlling these changes."
+  ]
+}
