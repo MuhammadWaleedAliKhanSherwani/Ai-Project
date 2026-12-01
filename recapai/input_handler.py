@@ -8,6 +8,10 @@ from pathlib import Path
 
 BULLET_RE = re.compile(r"^\s*(?:[-*•▪●‣⁃◦>]+|\d+[.)]|[a-zA-Z][.)])\s+")
 TERMINAL_PUNCT = (".", "!", "?", ":", ";")
+_QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"'})
+
+
+SUPPORTED_SUFFIXES = {".txt", ".md", ".pdf", ".pptx", ".docx"}
 
 
 def load_file(path: str | Path) -> str:
@@ -20,7 +24,29 @@ def load_file(path: str | Path) -> str:
         return _read_pdf(path)
     if suffix == ".pptx":
         return _read_pptx(path)
-    raise ValueError(f"Unsupported file type '{suffix}'. Use .txt, .md, .pdf or .pptx.")
+    if suffix == ".docx":
+        return _read_docx(path)
+    raise ValueError(f"Unsupported file type '{suffix}'. Use .txt, .md, .pdf, .pptx or .docx.")
+
+
+def _boilerplate_key(line: str) -> str:
+    """Line with digits removed, so 'COMP360 • FALL 2026 04' matches on every page."""
+    return re.sub(r"\d+", "#", line.strip().lower())
+
+
+def remove_repeated_lines(pages: list[str], min_share: float = 0.3, min_pages: int = 3) -> list[str]:
+    """Drop slide headers/footers: lines that recur on many pages of a deck
+    (e.g. 'WEEK 04 / ADVERSARIAL SEARCH', 'COMP360 • FALL 2026 07')."""
+    if len(pages) < min_pages:
+        return pages
+    counts: dict[str, int] = {}
+    for page in pages:
+        for key in {_boilerplate_key(l) for l in page.splitlines() if l.strip()}:
+            counts[key] = counts.get(key, 0) + 1
+    threshold = max(min_pages, min_share * len(pages))
+    repeated = {k for k, c in counts.items() if c >= threshold}
+    return ["\n".join(l for l in page.splitlines() if _boilerplate_key(l) not in repeated)
+            for page in pages]
 
 
 def _read_pdf(path: Path) -> str:
@@ -32,7 +58,23 @@ def _read_pdf(path: Path) -> str:
     with pdfplumber.open(str(path)) as pdf:
         for page in pdf.pages:
             pages.append(page.extract_text() or "")
-    return "\n\n".join(pages)
+    return "\n\n".join(remove_repeated_lines(pages))
+
+
+def _read_docx(path: Path) -> str:
+    """Paragraph text of a Word document (reads the XML directly, no extra dependency)."""
+    import zipfile
+    from xml.etree import ElementTree
+
+    ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    with zipfile.ZipFile(path) as zf:
+        root = ElementTree.fromstring(zf.read("word/document.xml"))
+    paragraphs = []
+    for para in root.iter(f"{{{ns['w']}}}p"):
+        text = "".join(t.text or "" for t in para.iter(f"{{{ns['w']}}}t")).strip()
+        if text:
+            paragraphs.append(text)
+    return "\n\n".join(paragraphs)
 
 
 def _read_pptx(path: Path) -> str:
@@ -51,7 +93,7 @@ def _read_pptx(path: Path) -> str:
                     if text:
                         lines.append(text)
         slides.append("\n".join(lines))
-    return "\n\n".join(slides)
+    return "\n\n".join(remove_repeated_lines(slides))
 
 
 def clean_text(text: str) -> str:
@@ -64,6 +106,7 @@ def clean_text(text: str) -> str:
     * collapses whitespace and removes non-printable characters.
     """
     text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = text.translate(_QUOTES)
     text = re.sub(r"[^\S\n]+", " ", text)
     text = "".join(ch for ch in text if ch.isprintable() or ch == "\n")
     # de-hyphenate words broken across lines (PDF extraction artefact)

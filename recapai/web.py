@@ -15,7 +15,7 @@ from .pipeline import RecapAI
 from .storage import Library
 from .summarizer import SIMILARITIES
 
-ALLOWED = {".txt", ".md", ".pdf", ".pptx"}
+ALLOWED = {".txt", ".md", ".pdf", ".pptx", ".docx"}
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
 # Summary length presets: fraction of the lecture kept as notes (None = auto).
 LENGTHS = {"short": 0.12, "medium": 0.25, "long": 0.4}

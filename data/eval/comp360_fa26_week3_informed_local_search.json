@@ -1,0 +1,15 @@
+{
+  "id": "comp360_fa26_week3_informed_local_search",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_fa26_week3_informed_local_search.txt",
+  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "gold_sentences": [
+    "A heuristic is an informed estimate h(n).",
+    "Expands the frontier node with the smallest heuristic value.",
+    "Hill Climbing: keep taking a better neighbor.",
+    "We care about finding a good final solution, not about the path taken to reach it.",
+    "SA can escape local optima by occasionally accepting worse moves.",
+    "No clue → uninformed search Goal estimate → informed search Solution quality → local search."
+  ]
+}

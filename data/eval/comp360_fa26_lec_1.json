@@ -1,0 +1,15 @@
+{
+  "id": "comp360_fa26_lec_1",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_fa26_lec_1.txt",
+  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "gold_sentences": [
+    "AI is not a single technique ; it is a way of approaching complex problems.",
+    "Not every problem needs AI; choosing wisely matters.",
+    "An agent perceives its environment through sensors and acts upon that environment through actuators.",
+    "What makes something an agent is not its physical form — it is the perceive–decide–act relationship with an environment.",
+    "A rational agent chooses the action expected to achieve the best outcome, given what it knows and can perceive.",
+    "It depends on how the AI is embedded in a system — its goals, environment, available actions/tools, feedback, and degree of autonomy."
+  ]
+}

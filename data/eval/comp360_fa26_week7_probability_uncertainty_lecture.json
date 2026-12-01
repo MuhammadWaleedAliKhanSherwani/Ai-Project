@@ -1,0 +1,15 @@
+{
+  "id": "comp360_fa26_week7_probability_uncertainty_lecture",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_fa26_week7_probability_uncertainty_lecture.txt",
+  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "gold_sentences": [
+    "Probability represents uncertainty about propositions or outcomes.",
+    "Bayes' Rule allows us to update our degree of belief in a hypothesis when new evidence becomes available.",
+    "False positives outnumber true positives (despite the test's high sensitivity and specificity) because the disease is rare.",
+    "Arrows encode modeled dependencies; they do not, by themselves, prove causation.",
+    "Key idea: Conditional independence lets us factor a joint distribution into smaller local tables.",
+    "Takeaway: A network simplifies reasoning, but its answers are only as credible as its structure and probabilities."
+  ]
+}

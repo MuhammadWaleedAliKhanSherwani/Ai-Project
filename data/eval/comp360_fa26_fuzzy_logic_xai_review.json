@@ -1,0 +1,15 @@
+{
+  "id": "comp360_fa26_fuzzy_logic_xai_review",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_fa26_fuzzy_logic_xai_review.txt",
+  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "gold_sentences": [
+    "A fuzzy set allows degrees of membership between 0 and 1.",
+    "Crisp input → fuzzy reasoning → crisp action.",
+    "One crisp input can belong to several fuzzy sets to different degrees.",
+    "Clip each rule's output set, then combine the clipped outputs using point-by-point MAX.",
+    "XAI includes both interpretable-by-design approaches and methods for explaining less transparent models.",
+    "Membership values are not probabilities."
+  ]
+}

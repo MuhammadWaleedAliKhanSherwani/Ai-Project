@@ -1,0 +1,219 @@
+COMP360 Introduction to AI
+FALL 2026
+Fuzzy Logic &
+Explainable AI
+From crisp rules to reasoning with gradual concepts
+Dr. Aasia Khanum
+
+From Crisp Rules to Fuzzy Reasoning
+A bridge from FOL / PROLOG
+But what exactly counts as
+Rule-based reasoning
+“hot”?
+IF temperature is hot
+Is 29.9°C not hot,
+THEN cooling is high
+but 30°C suddenly hot?
+The rule is easy to read.
+Real-world concepts often have gradual
+boundaries.
+
+When Categories Do Not Have Sharp Boundaries
+slightly warm very fast
+moderately risky quite crowded
+Human reasoning routinely uses concepts that come in degrees.
+Classical true / false boundaries can be too rigid for these concepts.
+
+Crisp Sets: Membership Is Binary
+Example definition:
+HOT = temperature ≥ 30°C
+membership = 1
+membership = 0
+20 25 30 35 40
+Sharp boundary at 30°C
+
+Fuzzy Sets: Membership Can Be Partial
+A fuzzy set allows degrees of membership between 0 and 1.
+1
+HOT
+WARM
+Warm ≈ 0.7
+0.5
+Hot ≈ 0.3
+0
+28°C
+
+Crisp vs. Fuzzy: Same Concept, Different Boundary
+CRISP FUZZY
+Cold Hot
+one exact cutoff overlap + gradual transition
+
+What Does Membership = 0.7 Mean?
+It DOES mean It does NOT mean
+μWarm(28°C) = 0.7
+“There is a 70% probability
+that the temperature is warm.”
+28°C fits the fuzzy concept
+“Warm” to degree 0.7.
+The temperature may already be known.
+Fuzzy membership = degree of fit • Probability = uncertainty about events/values
+
+Membership Functions
+How numerical inputs map to fuzzy concepts
+Triangular Trapezoidal Gaussian
+The shape is chosen to represent how a linguistic concept changes across values.
+
+Overlapping Concepts Are the Point
+At one temperature, more than one fuzzy concept can be active.
+28°C
+1
+Cold Warm Hot
+Membership
+μ
+Cold μ = 0.1
+0. Warm μ = 0.7
+5
+Hot μ = 0.3
+0
+15 20 25 28 30 35 40
+Temperature (°C)
+One crisp input intersects several fuzzy sets → several membership degrees.
+These values are independent membership degrees; they do not need to sum to 1.
+
+From Fuzzy Concepts to Fuzzy Rules
+Fuzzy systems use human-readable IF–THEN rules.
+IF temperature is HOT AND humidity is HIGH
+THEN fan speed is VERY HIGH
+Inputs Temperature: Cold • Warm • Hot Humidity: Low • Medium • High
+Output Fan speed: Low • Medium • High • Very High
+
+A Fuzzy Inference System
+Crisp input → fuzzy reasoning → crisp action
+1 2 3 4
+Rule Defuzzificati
+Fuzzification Aggregation
+→ → →
+Evaluation on
+57% cooling
+28°C, 70% humidity
+
+1. Fuzzification
+One crisp input can belong to several fuzzy sets to different degrees.
+Inputs to our running example
+Temperature =
+Humidity = 70%
+28°C
+Warm = 0.7 , Hot = 0.3 High humidity = 0.6
+These are membership degrees — not probabilities.
+We will carry these same values through the next five slides (same example).
+
+2. Rule Evaluation
+Use the fuzzified inputs to determine how strongly each rule fires.
+Rule 1 Rule 2
+IF temperature is HOT IF temperature is WARM
+AND humidity is HIGH THEN cooling is MEDIUM
+THEN cooling is HIGH
+min(0.3, 0.6) = 0.3 fires at 0.7
+Rule firing strengths HIGH cooling → 0.3 MEDIUM cooling → 0.7
+The firing strength will determine how much of each output fuzzy set survives.
+
+Before Clipping: The Output Has Fuzzy Sets Too
+The output variable “Cooling speed” is described by membership functions, just like the inputs.
+Notice the interesting shapes of the membership functions!
+Right shoulder: once cooling is high, more cooling remains HIGH
+Triangle: strongest around a middle value
+1
+HIGH
+MEDIUM
+0.7
+μ
+0.3
+0
+0 20 40 60 80 100
+Cooling speed (%) →
+Rule 2 clips MEDIUM at 0.7 • Rule 1 clips HIGH at 0.3
+
+3. Aggregation
+Clip each rule’s output set, then combine the clipped outputs using point-by-point MAX.
+MEDIUM clipped at 0.7 HIGH clipped at 0.3 Aggregated upper envelope
+1
+μ
+0.7
+Aggregated point-wise
+e.g. At 65%:
+max(0.50, 0.30) = 0.50
+0.3
+0
+0 20 40 60 80 100
+Cooling speed (%) →
+The teal upper envelope is the aggregated fuzzy output passed unchanged to defuzzification.
+
+4. Defuzzification
+usingaggregated output fromSlide 15
+Centroid = balance point of the entire aggregated fuzzy output
+1 centroid ≈ 58%
+μ
+0.7
+0.3
+0
+0 20 40 60 80 100
+Cooling speed (%) →
+Crisp action: set cooling speed to ≈ 58%
+
+Putting the Whole Example Together
+One consistent path from crisp inputs to a crisp cooling action.
+1 Fuzzify 2 Evaluate rules 3 Clip + aggregate 4 Defuzzify
+MEDIUM clipped at 0.7
+→ R1 HIGH: min(0.3, 0.6) = → → Centroid of the same
+28°C → Warm 0.7, Hot 0.3 HIGH clipped at 0.3
+0.3 aggregated output
+70% humidity → High 0.6 Combine point-by-point
+R2 MEDIUM: 0.7 ≈ 58% cooling
+with MAX
+Fuzzification: crisp → fuzzy | Defuzzification: fuzzy → crisp
+
+Where Is Fuzzy Logic Useful?
+Air conditioning Washing machines Camera autofocus
+smooth control adjust cycles graded decisions
+Braking / control Decision support
+smooth response linguistic rules
+Especially useful when expert knowledge is naturally expressed in gradual linguistic terms.
+
+Why Is a Fuzzy System Interpretable?
+Membership functions
+We can inspect what “warm”, “high”, or “risky” mean.
+1
+Human-readable rules
+We can read which conditions lead to which actions.
+2
+Traceable inference
+We can see which rules fired and how strongly.
+3
+Interpretability is built into the reasoning structure.
+
+Explainable AI: Two Routes to Understanding
+Intrinsic explainability Post-hoc explanation
+Rules Many complex
+Decision trees machine-learning models
+Fuzzy systems
+Explain the behaviour or predictions of a model that is
+Understand the model through its own structure
+harder to inspect directly
+XAI includes both interpretable-by-design approaches and methods for explaining less transparent models.
+
+Intrinsic vs. Post-hoc Explanation
+Two different routes to understandable AI:
+Model → Readable reasoning Complex model → Prediction
+Intrinsic interpretability
+Explanation method
+Post-hoc explanation
+XAI does not automatically make a model trustworthy; explanations also need to be evaluated.
+
+Key Takeaways + Looking Ahead
+• Fuzzy logic represents vague concepts using degrees of membership.
+• Membership values are not probabilities.
+• Fuzzy rules can fire partially and simultaneously.
+• Fuzzification → rule evaluation → aggregation → defuzzification.
+• Fuzzy systems can be interpretable by design; XAI addresses explainability more broadly.
+Next: What if the uncertainty is genuinely probabilistic?
+→ Bayes’ Rule and Bayesian reasoning

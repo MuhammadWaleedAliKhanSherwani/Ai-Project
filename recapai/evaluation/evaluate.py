@@ -129,16 +129,54 @@ def per_format_table(results: dict, system: str = "textrank-tfidf") -> str:
     return "\n".join(lines)
 
 
+def paired_comparison(results: dict, metric: str = "rouge1", n_boot: int = 5000, seed: int = 0) -> list[dict]:
+    """Per-sample ROUGE F1 difference of each TextRank variant against each
+    baseline: win count, mean difference and a 95% paired bootstrap CI.
+    With only 10-15 samples the CI shows whether a gap is more than noise."""
+    import random
+
+    rows = results["per_sample"]
+    if not rows:
+        return []
+    rng = random.Random(seed)
+    systems = [s for s in results["mean"] if s.startswith("textrank-")]
+    out = []
+    for system in systems:
+        for base in ("lede", "random"):
+            diffs = [r["systems"][system][metric]["f1"] - r["systems"][base][metric]["f1"] for r in rows]
+            boots = sorted(statistics.fmean(rng.choices(diffs, k=len(diffs))) for _ in range(n_boot))
+            out.append({"system": system, "baseline": base, "wins": sum(d > 0 for d in diffs),
+                        "n": len(diffs), "mean_diff": statistics.fmean(diffs),
+                        "ci_low": boots[int(0.025 * n_boot)], "ci_high": boots[int(0.975 * n_boot) - 1]})
+    return out
+
+
+def comparison_table(comparisons: list[dict]) -> str:
+    lines = ["| System | vs | Wins | Mean ROUGE-1 F1 gain | 95% bootstrap CI | Significant? |",
+             "|---|---|---|---|---|---|"]
+    for c in comparisons:
+        sig = "yes" if c["ci_low"] > 0 or c["ci_high"] < 0 else "no"
+        lines.append(f"| {c['system']} | {c['baseline']} | {c['wins']}/{c['n']} | {c['mean_diff']:+.3f} "
+                     f"| [{c['ci_low']:+.3f}, {c['ci_high']:+.3f}] | {sig} |")
+    return "\n".join(lines)
+
+
 def run_evaluation(eval_dir: str | Path, out_dir: str | Path | None = None) -> dict:
     samples = load_samples(eval_dir)
     if not samples:
         raise SystemExit(f"No reference files found in {eval_dir}")
     results = evaluate_samples(samples)
+    results["comparisons"] = paired_comparison(results)
+    annotators = sorted({json.loads(s.path.read_text(encoding="utf-8")).get("annotator", "") or "unspecified"
+                         for s in samples if s.path})
     report = [
         "# RecapAI Summarization Evaluation", "",
         f"Reference samples: {results['n_samples']} (k = number of gold sentences per sample; "
         f"random baseline averaged over {RANDOM_SEEDS} seeds).", "",
+        f"Annotator(s): {'; '.join(annotators)}.", "",
         "## Mean scores", "", results_table(results), "",
+        "## Paired comparison against baselines (ROUGE-1 F1, per sample)", "",
+        comparison_table(results["comparisons"]), "",
         "## By input format", "", per_format_table(results), "",
     ]
     if results["warnings"]:

@@ -1,0 +1,83 @@
+COMP360 - Week 2 Reader
+
+Priority Queues, Cost Accumulation, and Uniform-Cost Search
+
+Fall 2026 - concise preparation for Lab 2
+
+1. The Key Idea Behind UCS
+
+Uniform-Cost Search always chooses the frontier path with the lowest accumulated cost so far. If g(n) is the cost from the start state to node n, UCS repeatedly selects the frontier node with the smallest g(n).
+
+2. Why a Priority Queue?
+
+A FIFO queue serves items in arrival order. A priority queue serves the item with the smallest priority first. For UCS, the priority is accumulated path cost.
+
+import heapqfrontier = []heapq.heappush(frontier, (0, start_node))current_cost, current_node = heapq.heappop(frontier)
+
+3. Cost Accumulation
+
+When UCS expands a node, it adds the outgoing edge cost to the cost already paid. The stored value for a state should represent the cheapest path discovered so far.
+
+new_cost = current_cost + step_cost
+
+4. Updating a State When a Cheaper Path Appears
+
+Graph search can reach the same state by multiple routes. If a newly discovered path is cheaper, update the state's best known cost and parent.
+
+if neighbor not in cost_so_far or new_cost < cost_so_far[neighbor]:    cost_so_far[neighbor] = new_cost    parent[neighbor] = current_node    heapq.heappush(frontier, (new_cost, neighbor))
+
+5. A Practical heapq Detail: Stale Entries
+
+Python heapq does not remove an older expensive entry when a cheaper one for the same node is pushed. Leave the old entry in the heap and ignore it if it is popped later.
+
+current_cost, current_node = heapq.heappop(frontier)if current_cost != cost_so_far.get(current_node):    continue  # stale entry
+
+6. When Does UCS Stop?
+
+Do not stop merely because the goal has been generated. Stop when the goal is popped as the lowest-cost frontier node. Under the standard positive-cost assumptions discussed in class, this supports UCS optimality.
+
+7. UCS vs BFS
+
+Question
+
+BFS
+
+UCS
+
+Which frontier node next?
+
+Shallowest
+
+Lowest g(n)
+
+Data structure
+
+FIFO queue
+
+Priority queue
+
+What is optimized?
+
+Depth / number of steps
+
+Accumulated path cost
+
+Uses a goal-distance estimate?
+
+No
+
+No
+
+8. What to Focus On in Lab 2
+
+Watch the frontier order as costs change.
+
+Distinguish number of edges from total path cost.
+
+Understand cheaper-path replacement.
+
+Explain why UCS is cost-aware but still uninformed.
+
+9. Not Yet
+
+You are not expected to design heuristics or implement A* in this lab. Heuristic guidance belongs to informed search, which comes next.

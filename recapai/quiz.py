@@ -31,7 +31,7 @@ class Question:
 # a subject and the explanatory part; the template rewrites it as a question.
 _SUBJ = r"(?P<subj>[A-Z][\w\s\-/()']{1,70}?)"
 _SA_TEMPLATES: list[tuple[re.Pattern, str]] = [
-    (re.compile(_SUBJ + r",?\s+(?:is|are)\s+defined\s+as\s+(?P<ans>.+)$"), "How is {subj} defined?"),
+    (re.compile(_SUBJ + r",?\s+(?:is|are)\s+defined\s+(?:as|by)\s+(?P<ans>.+)$"), "How is {subj} defined?"),
     (re.compile(_SUBJ + r",?\s+refers?\s+to\s+(?P<ans>.+)$"), "What does {subj} refer to?"),
     (re.compile(_SUBJ + r",?\s+(?:is|are)\s+used\s+(?:to|for)\s+(?P<ans>.+)$"), "What is {subj} used for?"),
     (re.compile(_SUBJ + r",?\s+(?:consists?|is\s+made\s+up)\s+of\s+(?P<ans>.+)$"), "What does {subj} consist of?"),
@@ -42,7 +42,8 @@ _SA_TEMPLATES: list[tuple[re.Pattern, str]] = [
 ]
 
 _BAD_SUBJECT_START = re.compile(
-    r"^(?:it|this|that|these|those|they|there|he|she|we|you|i|here|so|but|and|or|then|also|now)\b",
+    r"^(?:it|this|that|these|those|they|there|he|she|we|you|i|here|so|but|and|or|then|also|now"
+    r"|what|which|who|whom|whose|why|how|when|where|each|every|all|some|both|if|because)\b",
     re.IGNORECASE,
 )
 
@@ -67,7 +68,8 @@ def make_fill_in_blank(sentence: RankedSentence, terms: list[KeyTerm]) -> Questi
     return None
 
 
-def make_short_answer(sentence: RankedSentence, terms: list[KeyTerm]) -> Question | None:
+def make_short_answer(sentence: RankedSentence, terms: list[KeyTerm],
+                      all_terms: list[KeyTerm] | None = None) -> Question | None:
     text = _strip_end(sentence.text)
     # drop a leading discourse phrase like "In short," / "Basically,"
     text = re.sub(r"^(?:in short|basically|essentially|in general|formally|simply put|in other words),\s*",
@@ -81,9 +83,11 @@ def make_short_answer(sentence: RankedSentence, terms: list[KeyTerm]) -> Questio
         ans = m.group("ans").strip()
         if _BAD_SUBJECT_START.match(subj) or len(subj.split()) > 8 or len(ans.split()) < 2:
             continue
-        subj_q = subj if subj.isupper() or subj[:2].isupper() or _looks_proper(subj) else subj[0].lower() + subj[1:]
-        return Question("short_answer", template.format(subj=subj_q), ans[0].upper() + ans[1:] + ".",
+        return Question("short_answer", template.format(subj=_subject_case(subj)), ans[0].upper() + ans[1:] + ".",
                         sentence.text, sentence.index)
+    q = _what_does_question(sentence, text, all_terms if all_terms is not None else terms)
+    if q:
+        return q
     # fallback: concept-explanation question around the strongest key term
     if terms:
         term = terms[0]
@@ -102,6 +106,47 @@ def _looks_proper(phrase: str) -> bool:
     return len(words) > 1 and all(w[:1].isupper() for w in words)
 
 
+_ARTICLES = {"a", "an", "the"}
+
+
+def _subject_case(subj: str) -> str:
+    """Lower-case a sentence-initial capital for use mid-question, but keep
+    acronyms and names ("Boyce-Codd normal form", "BFS", "Naive Bayes")."""
+    first = subj.split()[0]
+    if first.lower() in _ARTICLES:
+        return first.lower() + subj[len(first):]
+    if _looks_proper(subj) or any(c.isupper() for c in first[1:]):
+        return subj
+    return subj[0].lower() + subj[1:]
+
+
+# "<key term> <present-tense verb> ..." -> "What does <key term> do?"
+_VERB_AFTER_SUBJ = re.compile(r"^\s+(?P<verb>[a-z]+s)\b\s+(?P<rest>.+)$")
+_NOT_ACTION_VERBS = {"is", "was", "has", "does", "always", "also", "says", "seems", "this", "its", "thus"}
+
+
+def _what_does_question(sentence: RankedSentence, text: str, terms: list[KeyTerm]) -> Question | None:
+    for term in terms:
+        # only concept-like subjects: multi-word terms ("heuristic function") or a
+        # longer lower-case noun ("minimax"); not "MAX", "the root", "it"
+        words = term.phrase.split()
+        if len(words) == 1 and (len(term.phrase) < 6 or term.phrase.isupper()):
+            continue
+        m = re.match(rf"(?:(?:an?|the)\s+)?{re.escape(term.phrase)}", text, re.IGNORECASE)
+        if not m:
+            continue
+        subj = text[:m.end()]
+        v = _VERB_AFTER_SUBJ.match(text[m.end():])
+        if not v or v.group("verb") in _NOT_ACTION_VERBS or v.group("verb").endswith("ss"):
+            continue
+        if len(v.group("rest").split()) < 3:
+            continue
+        answer = v.group("verb")[0].upper() + v.group("verb")[1:] + " " + v.group("rest") + "."
+        return Question("short_answer", f"What does {_subject_case(subj)} do?", answer,
+                        sentence.text, sentence.index)
+    return None
+
+
 def generate_quiz(notes: list[RankedSentence], extractor: KeywordExtractor,
                   max_questions: int = 10, include_short_answer: bool = True) -> list[Question]:
     """One fill-in-the-blank per note sentence, plus short-answer questions,
@@ -111,13 +156,14 @@ def generate_quiz(notes: list[RankedSentence], extractor: KeywordExtractor,
     sa: list[Question] = []
     used_answers: set[str] = set()
     for sent in by_importance:
-        terms = [t for t in extractor.phrases_in_sentence(sent.index) if t.phrase.lower() not in used_answers]
+        all_terms = extractor.phrases_in_sentence(sent.index)
+        terms = [t for t in all_terms if t.phrase.lower() not in used_answers]
         q = make_fill_in_blank(sent, terms)
         if q:
             fib.append(q)
             used_answers.add(q.answer.lower())
         if include_short_answer:
-            s = make_short_answer(sent, terms)
+            s = make_short_answer(sent, terms, all_terms)
             if s:
                 sa.append(s)
     # prefer template-based short answers over the generic fallback

@@ -25,8 +25,8 @@ Lecture text ─► Input Handler ─► Preprocessing ─► TextRank Summariza
 
 | Component (Milestone 2, §3) | Module |
 |---|---|
-| Input Handler | `recapai/input_handler.py` handles `.txt`, `.md`, `.pdf` (pdfplumber) and `.pptx` (python-pptx) files. It turns bullet points and line breaks into sentences. |
-| Preprocessing Module | `recapai/preprocessing.py` uses NLTK for sentence tokenization, stopword removal and WordNet lemmatization. |
+| Input Handler | `recapai/input_handler.py` handles `.txt`, `.md`, `.pdf` (pdfplumber), `.pptx` (python-pptx) and `.docx` files. It removes slide headers/footers that repeat across pages and turns bullet points and line breaks into sentences. |
+| Preprocessing Module | `recapai/preprocessing.py` uses NLTK for sentence tokenization, stopword removal and WordNet lemmatization. It drops slide debris (headings, questions, formulas, timing lines, verb-less labels) before ranking. |
 | Summarization Engine | `recapai/summarizer.py` builds the sentence-similarity graph, ranks it with PageRank, and filters out redundant sentences. It also holds the lede and random baselines. |
 | Keyword & Entity Extraction | `recapai/keywords.py` scores terms with TF-IDF and chunks POS tags into noun phrases (`JJ* NN+`). |
 | Quiz Generator | `recapai/quiz.py` holds the fill-in-the-blank generator and the definition-pattern short-answer templates. |
@@ -71,7 +71,7 @@ python -m recapai web
 
 Open http://127.0.0.1:5000 after `python -m recapai web`.
 
-- **Create**: paste text, or drag in a PDF, PowerPoint, Markdown or text file. Pick a note length (Auto, Brief, Standard or Detailed) and a number of questions. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to generate.
+- **Create**: paste text, or drag in a PDF, PowerPoint, Word, Markdown or text file. Pick a note length (Auto, Brief, Standard or Detailed) and a number of questions. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to generate.
 - **Library**: every recap is saved, searchable and renamable. The recaps live in a SQLite file at `~/.recapai/library.db`; set `RECAPAI_DB` to use a different path.
 - **Notes**: key terms are highlighted. Each note has a *View in context* link that jumps to its place in the original lecture (the **Source** tab).
 - **Flashcards**: one card per key term and per quiz question. Flip a card with <kbd>Space</kbd>, move with <kbd>←</kbd>/<kbd>→</kbd>, mark cards you know, and shuffle the deck.
@@ -111,7 +111,30 @@ python -m recapai quiz-review report --out results/quiz_review_report.md
 
 The report gives the percentage of questions that are usable as-is, usable with minor editing, or not usable, overall and per question type.
 
-> **Note:** the four lectures in `data/samples/` and their reference annotations in `data/eval/` are **demo placeholders**. They were written to exercise the pipeline and are **not** the team's own coursework or annotations. Before reporting results, replace or extend them with your own Fall 2026 lecture material and your own independent annotations. The numbers in `results/` will then be meaningful.
+### Reference set and current results
+
+- `data/lectures/` holds text extracted from 14 real COMP 360 (Fall 2026) documents: 13 slide decks and one reader (Week 2, priority queues and UCS).
+- `data/eval/` holds one reference file per lecture with 5–6 gold sentences.
+- `data/samples/` holds four short demo lectures written to exercise the pipeline. They are not part of the evaluation.
+
+> **Annotation status:** the gold sentences in `data/eval/` are **AI draft annotations**. An annotator chose them from the numbered sentence lists only, without seeing any system output. They are not yet the team's own annotations. The plan (Milestone 2, §2) calls for a team member to mark them, so review or redo them with `python -m recapai annotate` and re-run `evaluate` before you report final numbers. The `annotator` field in each file records who made the picks.
+
+Results on the 14 lectures (`results/eval_report.md`):
+
+| System | ROUGE-1 F1 | ROUGE-2 F1 | Sentence F1 |
+|---|---|---|---|
+| TextRank, BM25 similarity | **0.466** | **0.314** | **0.295** |
+| TextRank, overlap similarity | 0.444 | 0.296 | 0.290 |
+| TextRank, TF-IDF similarity (default) | 0.399 | 0.211 | 0.193 |
+| Lede (first *k* sentences) | 0.327 | 0.167 | 0.143 |
+| Random (25 seeds) | 0.339 | 0.170 | 0.147 |
+
+- All three TextRank variants beat both baselines on average.
+- The paired bootstrap confidence intervals show BM25 and overlap ahead of **both** baselines with significance.
+- TF-IDF is significantly ahead of random but not of lede.
+- This matches Barrios et al. (2016): the choice of similarity function matters. BM25 beats TF-IDF on 11 of 14 lectures.
+
+See `results/quiz_review_report.md` for the quiz usability review.
 
 ## Tests
 
@@ -126,6 +149,8 @@ python -m pytest
 - A fill-in-the-blank question can be ambiguous when the source sentence has no single clearly answerable phrase.
 - Short-answer questions use definition-style templates ("X is…", "X refers to…", "X is used to…"). Other sentences fall back to a generic "explain this concept" prompt.
 - Heavily bulleted slides are turned into sentences heuristically, so the notes may be less fluent than notes from transcripts.
+- pdfplumber reads two-column slides row by row, so sentences from side-by-side columns can be merged into one garbled line.
+- The reference set covers one course (COMP 360) and is mostly slides: 13 decks and one reader. The plan asked for 2–3 courses and a mix of slides, transcripts and notes, so the per-format breakdown is not yet meaningful.
 - The reference set is small and annotated by the team, which limits statistical confidence.
 
 ## References

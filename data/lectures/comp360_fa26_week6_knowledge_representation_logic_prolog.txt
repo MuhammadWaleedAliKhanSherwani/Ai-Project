@@ -1,0 +1,146 @@
+From Logic to Prolog
+Making knowledge representation and reasoning executable
+REPRESENT → INFER → QUERY
+
+Last Time: What We Established
+PREDICATES VARIABLES
+FACTS RULES
+represent support general
+state what is known support inference
+relationships statements
+We used First-Order Logic to represent objects, relationships, variables and general rules.
+Today the question changes: how can we make that representation executable and ask the
+system what follows?
+Logic gives us the representation; Prolog lets us work with it.
+
+From Stored Knowledge → Inferred Conclusion
+prerequisite(comp360,
+comp200).
+RULE can_take(ali, comp360).
+completed(ali, comp200).
+Which two statements are explicitly stored?
+Which statement can be derived?
+What general rule would allow the system to make that inference?
+
+Quick Reasoning Check
+Reason from the knowledge base —not from assumptions
+Facts Rule:
+prerequisite(comp360, comp200). If Course requires R AND
+completed(ali, comp200). Student completed R,
+completed(sara, comp100). then Student can take Course.
+What evidence is available
+Can Ali take COMP360? Can Sara take COMP360?
+vs. missing?
+The next step: express this knowledge and rule in a form a program can execute.
+
+Using Prolog for Logic Programming
+RULES
+FACTS QUERIES
+how conclusions
+what is known what we ask
+follow
+We describe knowledge and relationships, then ask questions of the knowledge base.
+Our goal is not to master a new programming language; it is to see knowledge-based reasoning in
+action.
+Next: Prolog facts → queries → rules → inference
+
+Prolog Facts
+Names such as comp360 and logic are atoms; we use
+Facts in a .pl file
+lowercase here.
+course(comp360).
+A predicate describes a property or relationship.
+covers(comp360, logic).
+prerequisite(comp360, comp200). Each fact ends with a period.
+Fact = something explicitly asserted in the knowledge base
+
+Prolog Queries
+Yes / no query Variable query
+?- prerequisite(comp360, comp200). ?- prerequisite(comp360, X).
+true. X = comp200.
+A query asks whether the knowledge base can satisfy a goal.
+With a variable, Prolog can return a binding that makes the query succeed.
+In lab: Predict first → then run the query → then explain the result
+
+Prolog Rules
+Read in English as:
+Prolog
+Student can take Course
+can_take(Student, Course) :-
+IF
+prerequisite(Course, Required),
+Course requires Required
+completed(Student, Required).
+AND
+Student completed Required
+`:-` can be read informally as IF.
+`,` between goals acts like AND.
+
+Variables & Unification
+Prolog tries to MATCH the query with
+knowledge in the database.
+?- prerequisite(comp360, X).
+X = comp200.
+X is bound to a value that makes the terms
+compatible.
+This matching process is called unification.
+Think of X as an unknown to be discovered — not as a Python-style assignment statement.
+
+Finding More Than One Answer
+Query and alternatives
+completed(ali, comp200). ?- completed(X, comp200).
+completed(sara, comp200). X = ali ;
+X = sara.
+When more than one binding can satisfy the query, Prolog can search for another.
+In the console, `;` requests the next solution.
+
+Backtracking: How Prolog Searches
+TRY a matching MATCH / bind TRY
+CONTINUE goals FAIL?
+fact/rule variables alternative
+If a choice later fails, Prolog can return to an earlier choice point and try another alternative.
+This should feel familiar: we have already studied systematic exploration in search.
+For now, understand the intuition — not the implementation details.
+
+Putting It Together: A Tiny Reasoning System
+Predict the outputs before revealing them
+prerequisite(comp360, comp200). Queries
+completed(ali, comp200). ?- can_take(ali, comp360).
+completed(sara, comp200). true.
+can_take(S, C) :- ?- can_take(X, comp360).
+prerequisite(C, R), X = ali ;
+completed(S, R). X = sara.
+Which answers were STORED facts, and which were INFERRED?
+
+What Prolog Does — and Doesn't — Know
+Query:
+Knowledge base contains:
+?- completed(hamza, comp200).
+completed(ali, comp200).
+false.
+`false` means Prolog could not establish the query from the current knowledge base.
+It does not magically inspect the real world.
+Conclusions depend on what has been represented and on the rules available.
+Representation determines what the system is able to reason about.
+
+From Lecture to Lab
+1 2 3 4 5
+READ facts ADD facts WRITE rules QUERY EXPLAIN
+You will receive a starter knowledge base — not a completed solution.
+You will write selected reasoning rules yourself.
+The emphasis is on what the rules mean and why a conclusion follows, not on memorizing
+Prolog syntax.
+Lab habit: PREDICT → RUN → EXPLAIN
+
+Key Takeaways
+REPRESENT RULES INFER
+TEST
+QUERY
+facts & encode derive &
+ask what follows
+relationships conditions conclusions explain
+Facts tell the system something.
+Rules tell it how conclusions may follow.
+Queries ask what follows from what it knows.
+Prolog gives us a simple executable environment for exploring these ideas.
+Next: build and interrogate a small Prolog reasoning system.

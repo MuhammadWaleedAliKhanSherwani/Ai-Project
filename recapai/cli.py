@@ -122,7 +122,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="recapai", description="RecapAI: turn lecture text into notes and quizzes.")
     sub = p.add_subparsers(dest="command", required=True)
 
-    r = sub.add_parser("recap", help="Generate notes + quiz from a lecture file (.txt/.md/.pdf/.pptx or - for stdin)")
+    r = sub.add_parser("recap", help="Generate notes + quiz from a lecture file (.txt/.md/.pdf/.pptx/.docx or - for stdin)")
     r.add_argument("input")
     r.add_argument("-n", "--notes", type=int, default=None, help="number of note sentences (default: ~25%% of lecture)")
     r.add_argument("-q", "--questions", type=int, default=10)

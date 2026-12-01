@@ -1,0 +1,14 @@
+{
+  "id": "comp360_fa26_week2_priorityqueues_ucs_reader",
+  "course": "COMP 360",
+  "format": "notes",
+  "source": "../lectures/comp360_fa26_week2_priorityqueues_ucs_reader.txt",
+  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "gold_sentences": [
+    "Uniform-Cost Search always chooses the frontier path with the lowest accumulated cost so far.",
+    "A priority queue serves the item with the smallest priority first.",
+    "If a newly discovered path is cheaper, update the state's best known cost and parent.",
+    "Leave the old entry in the heap and ignore it if it is popped later.",
+    "Stop when the goal is popped as the lowest-cost frontier node."
+  ]
+}

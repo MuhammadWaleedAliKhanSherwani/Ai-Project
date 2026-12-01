@@ -1,0 +1,317 @@
+COMP360 INTRODUCTION TO AI LECTURE 3
+Informed Search &
+g(n)
+cost so far
+Local Optimization
+h(n)
+estimate
+Using clues to search smarter — and improving solutions
+when paths no longer matter.
+f(n)
+total estimate
+Dr. Aasia Khanum • Fall 2026
+
+LECTURE3
+Today’s roadmap
+1 • Search with a clue 2 • Judge the clue 3 • Stop caring about paths
+Heuristics, Greedy Best-First Admissibility, consistency, Hill Climbing, Simulated
+Search, A* heuristic quality Annealing, landscapes
+By the end, you should be able to choose and justify a search strategy
+— not merely name one.
+SLO 3 • Analyze & compare search techniques based on efficiency and applicability
+
+FROM UNINFORMED → INFORMED
+Previous lecture left us with a question
+A
+S
+UCS knows the cost so far.
+G
+But does it know whether it is
+moving toward the goal?
+B
+What extra information could make
+search more goal-directed?
+
+THE CENTRAL IDEA
+A heuristic is an informed estimate
+h(n)
+≈ estimated cost from state n to a goal
+A heuristic is a guess — but an informed, problem-specific guess.
+
+FOLLOW WHAT LOOKS CLOSEST
+Greedy Best-First Search
+START
+Priority = h(n)
+• Expands the frontier node with the smallest
+heuristic value
+A B
+• Ignores the cost already paid to reach that node
+• Can be very fast when the heuristic is helpful
+h=2 h=5
+• Can be misled: fast-looking ≠ cheapest
+GOAL
+h=0
+Greedy chooses A first — solely because h is
+smaller.
+
+UCS + GREEDY
+A* balances what you paid and what remains
+f(n) = g(n) + h(n)
+g(n) • backward cost h(n) • forward estimate f(n) • total estimate
+True path cost from start to n Estimated remaining cost to Estimated total solution cost
+goal through n
+If you understand UCS and Greedy, you already understand the core idea of A*.
+
+WORK THE FRONTIER
+A* in one small example
+2
+A C
+2 4
+h=4 h=3
+S G
+h=5 1 3 h=0
+2
+B D
+h=4 h=2
+At S: A has f=2+4=6; B has f=1+4=5 → expand B first.
+Your turn: after expanding B, what enters the frontier — and what is its f-value?
+
+A SUBTLE BUT IMPORTANT RULE
+A* does not stop when the goal first appears
+Goal sits on Goal popped as
+Goal generated
+frontier best
+Why wait?
+Another frontier node may still lead to a cheaper complete path.
+For graph search, keep track of explored/best-known costs appropriately.
+
+HEURISTIC PROPERTIES
+When can A* give us the optimal path?
+Consistent = estimates behave
+Admissible = never overestimate
+smoothly
+h(n) ≤ true cheapest remaining cost h(n) ≤ cost(n,n′) + h(n′)
+Think: optimistic estimate. Think: f-values do not decrease along a path.
+Understand the intuition and direction of the inequalities; formal proofs are not
+For COMP360
+required.
+Admissibility protects optimality. Consistency makes graph-search A* easier to
+manage efficiently.
+
+DESIGN MATTERS
+What makes a useful heuristic?
+Manhattan distance Euclidean distance Application-specific
+|x₁−x₂| + |y₁−y₂| Straight-line distance A heuristic should exploit
+knowledge of the problem
+Natural when movement is Natural when movement can without becoming misleading.
+horizontal/vertical on a grid. occur in any direction.
+Quick check Why is straight-line distance a sensible estimate for road travel?
+Because the actual road route cannot be shorter than the direct geometric distance (under the usual
+distance-cost model).
+
+HEURISTIC QUALITY
+More informed heuristic: What does it mean?
+
+CHECKPOINT
+Four ways to choose the next frontier node
+BFS UCS GBFS A*
+Priority: Level Priority: g(n) Priority: h(n) Priority: g(n)+h(n)
+Shallowest first Lowest cost-so-far Looks closest to goal Balances both
+Which single difference most clearly separates these algorithms?
+The rule used to prioritize which frontier node is expanded next.
+
+5–10 MINUTE BREAK
+When we return: What if we don't care how we reached a solution — only
+how good the solution is?
+
+LOCAL SEARCH & OPTIMIZATION
+Now we stop caring about paths
+Graph search asks: Local search asks:
+“Can I improve this
+“How do I reach a goal?”
+solution?”
+Graph search Local search
+Maintains frontier • builds paths • often Keeps one/few candidates • improves
+memory-heavy objective • memory-light
+
+SEARCH LANDSCAPES: NOT EVERY UPHILL PATH REACHES THE BEST SOLUTION
+Each point = candidate solution GLOBAL OPTIMUM
+Height = solution quality (higher is
+Best solution in the whole
+better)
+search space
+RIDGE
+A better direction exists,
+LOCAL OPTIMUM
+but local moves may not
+Best nearby,
+align with it
+not best overall
+Current
+solution
+PLATEAU
+Neighbors have equal /
+similar value → no clear
+direction
+Why might an algorithm that always chooses a better neighbor get into trouble here?
+COMP360 • Introduction to AI • Fall 2026 15
+
+GREEDY LOCAL SEARCH
+Hill Climbing: keep taking a better neighbor
+Start with one candidate solution.
+Useful mental model
+• Evaluate neighboring states
+Climbing a mountain in thick fog —
+while remembering almost nothing
+• Move to an improving neighbor
+about where you have been.
+• Repeat until no neighbor is better
+• No search tree; little memory
+Strength simple, fast, memory-light
+can stop at a merely local
+Weakness
+optimum
+
+MINIMIZE CONFLICTS
+Hill Climbing example: 8-Queens
+♛
+State one queen in each column
+♛
+Neighbor move one queen within its column
+♛
+Objective f = number of attacking queen pairs
+♛
+Goal minimize f to 0
+♛
+♛
+♛
+What should the algorithm do if every
+♛
+single-queen move is worse?
+
+THE LANDSCAPE FIGHTS BACK
+Why Hill Climbing can fail
+Local optimum Plateau Ridge
+Better than every immediate Many neighbors have the Improvement may require a
+neighbor — but not globally same value; there is no coordinated sequence of
+best. obvious direction. moves.
+Hill Climbing has no built-in willingness to get worse temporarily.
+That is exactly the idea Simulated Annealing changes.
+
+SOMETIMES ACCEPT A WORSE MOVE
+Simulated Annealing softens greed
+Probability
+Better move? YES → accept NO → maybe accept
+decreases over time
+High temperature Cooling Low temperature
+Explore widely; tolerate Gradually reduce Behave increasingly like Hill
+worse moves. willingness to move Climbing.
+downhill.
+Randomness is not the goal — escaping local traps is.
+
+METROPOLIS ACCEPTANCE
+How likely is a worse move?
+P(accept worse move) = exp(−ΔE / T)
+ΔE T Interpretation
+How much worse the new Current temperature High T → more exploration
+solution is Low T → more conservative
+For minimization: ΔE = E_new − E_current. If ΔE < 0, the move is better and is accepted.
+
+MINIMIZATION EXAMPLE
+A quick Simulated Annealing calculation
+Current value = 10
+ΔE = 12 − 10 = 2 Draw r ∈ [0,1]
+Neighbor value = 12
+P = e⁻⁰.⁰² ≈ 0.98 If r ≤ 0.98 → accept
+T = 100
+Question: what happens to this probability when T becomes very small?
+The algorithm becomes much less willing to accept worse moves.
+
+WHEN LOCAL SEARCH MAKES SENSE
+Large search spaces • solution quality matters more than the path
+SCHEDULING ROUTE / LAYOUT PARAMETER TUNING
+α
+!
+β
+k
+reduce clashes shorter / better arrangement improve objective value
+Find a better timetable configuration. Improve a route or spatial layout. Search for better parameter settings.
+What do these three problems have in common?
+We care about finding a good final solution, not about the path taken to reach it.
+Local search is attractive
+when…
+Solutions can be
+Huge search space Path doesn't matter Good / near-optimal is useful
+scored
+COMP360 • Introduction to AI • Fall 2026 22
+
+CHOOSE BY PROBLEM STRUCTURE
+The search toolbox so far
+Algorithm Uses Optimal? Memory Core idea Good fit
+BFS depth yes* high shallow first equal-cost / shallow
+DFS depth no low deep first memory constrained
+UCS g yes high cheapest so far variable path costs
+GBFS h no med/high looks closest fast approximation
+A* g+h yes** high balance both shortest path + heuristic
+Optimization with a reasonably
+Hill Climbing objective no very low improve locally
+smooth landscape
+sometimes choose Optimization with many local
+Sim. Annealing objective+T approx. very low
+worse optima / rugged landscapes
+* equal step costs ** with appropriate heuristic conditions
+
+JUSTIFY, DON’T GUESS
+Think–Pair–Share: choose the search strategy
+You are designing an AI system to position wind turbines in a region to:
+maximize energy output minimize environmental impact
+Which would you choose: A*, Hill Climbing, or Simulated Annealing?
+Justify your choice.
+• whether a path matters
+Your justification should
+• size/shape of the search space
+mention:
+• whether local optima are likely
+• need for exact vs approximate solution
+
+THINK–PAIR–SHARE: WHAT WOULD WE CHOOSE?
+Wind-turbine layout optimization —discussion reveal
+HILL CLIMBING SIMULATED ANNEALING A*
+Usually not the natural choice
+✓ Can occasionally accept a
+✓ Simple and fast here.
+worse layout
+✓ Repeatedly moves to a better A* is designed for least-cost
+✓ This can help it escape local
+layout pathfinding from a start state to a
+optima
+goal.
+Can become trapped at a local
+✓ Useful when the landscape has
+optimum Here, we are optimizing a
+many local optima
+configuration.
+Best choice: Simulated Annealing
+Why? The problem is an optimization problem with many possible layouts and likely local optima. SA can
+escape local optima by occasionally accepting worse moves.
+Hill Climbing is plausible, but more easily trapped. A* is not a natural fit.
+Discussion reveal
+
+LAB + ASSIGNMENT 1
+This week: what comes next
+Lab Assignment 1
+• Implement A* Solve a pathfinding problem using A*.
+• Observe how heuristic choice affects
+exploration The important part is not only the path — it is
+• Guided Hill Climbing explaining the heuristic and search behavior.
+• Guided Simulated Annealing
+Refresh:
+Before lab
+priority queues (heapq), dictionaries, loops, cost accumulation, and random-number generation.
+Course focus: understand → compare → justify → implement
+
+Search is not about memorizing algorithms.
+It is about recognizing what information the problem gives you —
+and choosing a strategy that uses it well.
+No clue → uninformed search Goal estimate → informed search Solution quality → local search
+Questions?

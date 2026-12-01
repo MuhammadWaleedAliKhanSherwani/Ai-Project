@@ -1,0 +1,167 @@
+COMP360 Introduction to AI
+CLASSIFICATION MODELS
+
+DECISION
+TREE
+CLASSIFIER
+
+Shannon’s Theory of
+“Entropy”
+• A fundamental concept in information
+theory
+• Entropy measures the uncertainty,
+disorder, or chaos in a group of objects.
+Higher entropy → higher disorder
+• Entropy is calculated based on the probabilities
+of each possible outcomes of the event.
+• Example:
+A message that is equally likely to be any one
+of 16 possible messages has a higher entropy
+Claude Shannon
+than a message that is sure to be one of only
+(1916-2001
+2 possible messages. )
+
+Entropy-Probability Relationship
+Example: Entropy for
+Entropy
+tossing a biased coin
+P (X = Head)
+• Entropy is maximum if in a class there are an equal number of objects from different
+attributes (like the group has 50 cats and 50 dogs), and this is minimum if the node is pure
+(like the group has only 100 cats or only 100 dogs).
+• This idea is applied in decision tree classifiers which aim to ultimately have minimum
+entropy for the tree, i.e. we aim for pure or uniform classes at the leaf nodes.
+https://medium.com/@rakendd/building-decision-trees-and-its-math-711862eea1c0
+
+Entropy Calculation for Construction of Decision Tree Classifier
+Suppose there is a group that can be in one of N number of states. Its entropy can be calculated as:
+E
+0
+where
+E 0—> Entropy for the entire group
+pi —> Probability of finding the group in ith state (which is the proportion of number
+of elements in that state to the number of elements in the whole group).
+• The ID3 algorithm for decision tree construction generates levels in the tree by splitting
+those states (attributes) that achieve the greatest reduction in entropy.
+• This reduction in entropy is measured by Information Gain
+where S =
+i
+
+ID3 Algorithm for Construction of Decision Tree Classifier
+• Basic algorithm (greedy)
+• Tree is constructed in a top-down, recursive, divide-and-conquer manner
+• At start, all the training examples are at the root level
+• Attributes are categorical (if continuous-valued, they are discretized in advance)
+• Examples are partitioned recursively based on selected attributes
+• Partition attributes are selected on the basis of statistical measures:
+• Information gain: Maximize
+• Entropy: Minimize
+• Conditions for stopping partitioning
+• All samples for a given node belong to the same class (i.e. pure nodes at leaf level)
+
+Example
+The problem is about predicting whether some kid is going to eat a particular type of food
+given that kid’s prior eating habits.
+
+The Math Behind the Scenes
+Total Entropy
+No. of ‘NO’ → 4
+No. of ‘YES’ → 6
+No. of objects → 10
+
+‘Taste’ Attribute
+Ni→No. of ith elements in group
+N →Total no. of elements in group
+
+‘Temperature’ Attribute
+
+‘Texture’ Attribute
+
+Comparing Attributes
+Attribute IG
+Taste 0.21
+Temperature 0.02
+Texture 0.05
+We should split the data based on Taste, as it has highest information gain.
+
+Tree So Far..
+
+Next Level (2)
+Now we need to find the attributes to split at second
+level nodes for the Salty and the Spicy branches.
+
+‘Salty’ Branch
+Table for Salty Branch
+
+2nd level split in the Salty branch: ‘Temperature’ attribute
+
+2nd level split in the Salty branch: Texture attribute
+
+Comparing Attributes
+Attribute IG
+Temperature 0.2482
+Texture 0.9182
+Splitting based on Texture is better, as it has higher IG
+
+2nd Level Added to “Salty” Node
+
+‘Spicy’ Branch
+Table for Spicy Branch
+
+2nd level split in the Spicy branch: ‘Temperature’
+attribute
+
+2nd level split in the Spicy branch: ‘Texture’ attribute
+
+Comparing Attributes
+Attribute IG
+Temperature 0.02
+Texture 0.02
+• Both the attributes generated same Information Gain. So, we can split
+with any attribute.
+• We’ll (arbitrarily) choose Temperature to split.
+
+Tree So Far …
+
+Next Level
+• The only option left is Texture to split.
+• Tables left after Temperature split, for both the branches after
+Texture split it will be pure homogeneous groups.
+
+Final Tree
+
+Conclusion
+• If the food is Sweet the kid is not caring about its Temperature or Texture, he is just eating ☺
+• If the food is Salty he is eating only if the texture is hard.
+• And if the food is Spicy he eats if it is ‘Hot and Hard’ or ‘Cold and Soft’
+
+Rule Extraction from a Decision Tree
+Represent the knowledge in the form of IF-THEN rules
+◼
+age?
+Rules are easier to understand than large trees
+◼
+<=30 31..40
+One rule is created for each path from the root to a leaf >40
+◼
+student? credit rating?
+Each attribute-value pair along a path forms a
+◼ yes
+conjunction (AND): the leaf holds the class label
+excellent fair
+no yes
+Rules are mutually exclusive and exhaustive
+◼
+yes
+no yes
+• Example: Rule extraction from our buys_computer decision-tree
+IF age = young AND student = no THEN buys_computer = no
+IF age = young AND student = yes THEN buys_computer = yes
+IF age = mid-age THEN buys_computer = yes
+IF age = old AND credit_rating = excellent THEN buys_computer = no
+IF age = old AND credit_rating = fair THEN buys_computer = yes
+28
+
+Thank You
+Any Questions?

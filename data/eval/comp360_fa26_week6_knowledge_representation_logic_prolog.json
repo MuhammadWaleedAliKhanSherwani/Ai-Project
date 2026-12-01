@@ -1,0 +1,15 @@
+{
+  "id": "comp360_fa26_week6_knowledge_representation_logic_prolog",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_fa26_week6_knowledge_representation_logic_prolog.txt",
+  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "gold_sentences": [
+    "Logic gives us the representation; Prolog lets us work with it.",
+    "A query asks whether the knowledge base can satisfy a goal.",
+    "This matching process is called unification.",
+    "If a choice later fails, Prolog can return to an earlier choice point and try another alternative.",
+    "Representation determines what the system is able to reason about.",
+    "Rules tell it how conclusions may follow."
+  ]
+}

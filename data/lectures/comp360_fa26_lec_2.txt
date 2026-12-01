@@ -1,0 +1,300 @@
+COMP360 Introduction to AI
+Fall 2026 Lecture 2
+Problem Solving by Search
+How can an intelligent system find a path from where it is to where it wants to be?
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Uninformed Search COMP360 | Introduction to Artificial
+The algorithm knows the problem — but has no extra guidance about where the goal is.
+What it DOES know Three uninformed strategies
+• Initial state
+BFS Shallowest first
+• Available actions / transitions
+• Goal test
+DFS Deepest first
+• Path costs, if the problem provides them
+UCS Lowest path cost first
+What it DOES NOT know
+UCS knows g(n): cost already incurred. It still has no
+• Which state is closer to the goal
+g
+estimate of the remaining cost to the goal.
+• Which direction is more promising
+• An estimate of remaining cost to the goal
+Same problem. Same search framework. Different rule for choosing from the frontier.
+
+Breadth-First Search (BFS) COMP360 | Introduction to Artificial
+Explore the shallowest frontier nodes first.
+Core rule
+B D
+Expand the shallowest
+unexpanded node first.
+S A E G Frontier
+implementation
+FIFO QUEUE
+C F
+First In → First Out
+BFS proceeds level by level.
+✓
+Nodes generated earlier are
+expanded earlier.
+Mental model: search outward in layers from the start.
+
+BFS Walkthrough: Level by Level COMP360 | Introduction to Artificial
+S
+A B C
+D E F G GOAL H I
+Depth 0: S
+Depth 1: A, B, C
+Depth 2: D, E, F, G, H, I
+!
+BFS keeps expanding level by level until the goal is REMOVED from the frontier.
+
+BFS: Completeness, Optimality & Cost COMP360 | Introduction to Artificial
+Complete? Optimal? Time Space
+YES CONDITIONAL O(b^d) O(b^d)
+If a solution exists at a Yes for fewest steps / Can expand an entire Must keep a large
+finite depth. equal step costs. level before the goal. frontier in memory.
+Notation b = branching factor d = depth of shallowest solution
+!
+BFS is “safe” about finding a shallow solution, but its memory requirement can become the bottleneck.
+
+
+
+Depth-First Search (DFS) COMP360 | Introduction to Artificial
+Explore one branch as deeply as possible before backtracking.
+Core rule
+B D
+Expand a deepest unexpanded
+node first.
+S A E G Frontier
+implementation
+LIFO STACK
+C F
+Last In → First Out
+DFS commits to a path. If it hits a
+dead end, it backtracks to the
+most recent alternative.
+Mental model: go deep first; remember only the path and alternatives.
+
+DFS Walkthrough: Follow One Branch COMP360 | Introduction to Artificial
+S
+Example expansion
+order
+S → A → C → E → …
+A B
+• Choose the most recently
+generated deep node.
+C D • Backtrack only when the current
+branch cannot continue.
+• The exact order depends on
+successor ordering.
+E F G H
+!
+DFS can reach a deep goal quickly — or spend a very long time in the wrong branch.
+
+DFS: Strengths and Risks COMP360 | Introduction to Artificial
+Complete? Optimal? Time Space
+NO* NO Potentially huge O(b·m)
+May follow an
+The first solution found In the worst case DFS Much smaller than BFS;
+infinite/deep branch and
+need not be shallowest may explore most of the m = maximum search
+miss a solution
+or cheapest. search space. depth.
+elsewhere.
+BFS: safer but memory-hungry DFS: memory-efficient but risky on results
+*For the standard unrestricted case discussed here. Repeated-state checking and finite state spaces can
+i
+change the guarantee.
+
+Uniform-Cost Search (UCS) COMP360 | Introduction to Artificial
+Explore the frontier path with the lowest accumulated cost.
+2
+B D Core rule
+2 4
+Choose the frontier node with the
+lowest path cost g(n).
+1 3 2
+S A E G Frontier
+4 2
+implementation
+PRIORITY QUEUE
+1
+C F
+Priority = accumulated cost from start
+UCS is cost-aware, but still
+g
+uninformed: it knows cost so far,
+not closeness to the goal.
+Cheapest-so-far first — not shallowest first.
+
+UCS Walkthrough: Let Cost Drive the Search COMP360 | Introduction to Artificial
+1 Frontier by cost
+A C
+5 1 Start S : 0
+Expand
+B : 1 | A : 5
+S
+S G
+1 2
+Expand
+D : 3 | A : 5
+B
+2
+Expand
+B D
+A : 5 | G : 5
+D
+Either A or G may be
+Tie
+chosen
+!
+The ordering is determined by accumulated path cost, not depth.
+
+COMP360 | Introduction to Artificial
+Goal Generated ≠ Search Finished
+Suppose expanding D generates the goal G with path cost 5.
+1
+Is UCS finished?
+A C
+5 1
+Not necessarily.
+A is also on the frontier with
+S G
+cost 5. Depending on tie-
+1 2
+breaking, A may be selected
+first.
+2
+B D
+The safe rule:
+Terminate when G is
+removed / popped as the
+lowest-cost frontier node.
+Goal test for UCS: when a node is selected from the priority queue, not merely when generated.
+
+UCS: When a Cheaper Path to the Same State Appears
+Graph search may discover the same state through different paths. Keep the best known frontier cost.
+To X:
+A
+5 5
+S→A→X
+cost 10
+2
+S X G Later:
+1 2
+S→B→C→X
+cost 5
+2
+B C
+Update X to 5
+UCS principle: if a cheaper frontier path to the same state is found, update/replace the more expensive one.
+
+COMP360 | Introduction to Artificial
+UCS Result: Lowest-Cost Route
+On our weighted example, UCS returns the lowest-cost route to G.
+1
+Solution
+A C
+5 1
+S → B → D → G
+S G
+1 2 1 + 2 + 2 = 5
+2
+B D Alternative:
+S → A → C → G = 7
+UCS chooses by total accumulated path cost
+
+UCS: Guarantees and Limitation COMP360 | Introduction to Artificial
+Complete? Optimal? What it uses What it lacks
+YES YES g(n) Goal direction
+With standard Returns the least-cost
+No estimate of how
+assumptions such as solution under the Accumulated cost from
+close a state is to the
+step costs bounded standard UCS the start.
+goal.
+away from zero. conditions.
+!
+Limitation: many low-cost actions can make UCS explore widely before moving toward the goal.
+Next week: informed search adds guidance about the goal.
+
+BFS vs DFS vs UCS COMP360 | Introduction to Artificial
+Same search framework — different frontier rule, different trade-offs.
+Strategy Frontier rule Complete? Optimal? Main strength Main weakness
+BFS Shallowest / FIFO Yes* Equal costs / fewest Reliable shallow solution High memory
+steps
+DFS Deepest / LIFO No* No Low memory Can go down bad branch
+UCS Lowest g(n) / priority Yes† Yes† Lowest-cost solution May explore widely
+*Under the assumptions discussed in class. †Under standard positive-cost conditions.
+There is no useful “best search algorithm” without knowing what the problem values: steps, cost, memory,
+?
+or speed.
+
+Choose the Search Strategy COMP360 | Introduction to Artificial
+For each situation, which strategy would you choose — and why?
+Huge maze, Road network with
+Unweighted
+11 22 33
+memory very different travel
+campus map
+limited costs
+Find a route with the fewest
+Any solution is acceptable. Find the lowest-cost route.
+transitions.
+BFS? DFS? UCS?
+Don't just name the algorithm — justify it using completeness, optimality, time, space, and applicability.
+
+What Did We Decide Before We Searched? COMP360 | Introduction to Artificial
+Every search algorithm depends on choices made before the algorithm begins.
+STATE ACTIONS COST GOAL
+What counts as a What moves are What does a move What counts as
+state? allowed? / path cost? success?
+Together, these choices are called PROBLEM FORMULATION.
+A poor formulation can make even a good search algorithm solve the wrong problem.
+
+From Uninformed to Informed Search COMP360 | Introduction to Artificial
+What if the algorithm had a clue about which states look promising?
+This week Next week
+UNINFORMED SEARCH INFORMED SEARCH
+• BFS: shallowest first • Greedy Best-First Search
+• DFS: deepest first • A* Search
+• UCS: lowest cost so far • Heuristics: estimates that guide
+exploration
+Can guidance reduce unnecessary
+No estimate of distance to the goal.
+exploration?
+Bridge question: How can we estimate which frontier state is closer to the goal?
+
+Week 2 Takeaways COMP360 | Introduction to Artificial
+1 Search requires a problem formulation: states, actions, goal test, and path cost.
+2 The frontier stores generated states waiting to be expanded.
+3 BFS, DFS, and UCS share the same general graph-search framework.
+4 Their key difference is how they choose the next frontier node.
+5 Compare strategies using completeness, optimality, time, space, and applicability.
+
+Thank You COMP360 | Introduction to Artificial
+Questions?
+Before you leave: Which of BFS, DFS, or UCS would you trust for a weighted
+route-planning problem — and why?
+Next: Informed Search — Greedy Best-First Search and A*

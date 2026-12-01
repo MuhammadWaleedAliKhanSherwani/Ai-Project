@@ -1,0 +1,27 @@
+COMP360 - Python Graph Refresher
+This short refresher is intended to help you revise how graphs are represented in Python before Lab 1.
+No new programming concepts are introduced.
+1. Graph Representation in Python
+In AI search problems, graphs are commonly represented using dictionaries where each key is a node
+and the value is a list of neighboring nodes.
+campus_graph = {
+"Main Gate": ["Administration Block", "Ewing Memorial Library"],
+"Ewing Memorial Library": ["Main Gate", "Science Block"],
+"Science Block": ["Ewing Memorial Library"]
+}
+2. Common Operations
+Access all nodes:
+print(campus_graph.keys())
+Access neighbors of a node:
+print(campus_graph["Main Gate"])
+Add a new connection (undirected graph):
+campus_graph["Science Block"].append("Cafeteria")
+campus_graph["Cafeteria"] = ["Science Block"]
+For an undirected graph, a connection works both ways. If Science Block is connected to Cafeteria,
+Cafeteria should also be connected back to Science Block.
+3. Why This Matters for AI
+Search algorithms can operate on graph representations like this. Understanding how nodes and
+neighbors are stored will help you observe how a search process explores a problem space in Lab 1
+and prepare for BFS, DFS, and UCS in Week 2.
+Reminder: You do not need to memorize this syntax. The goal is to recognize how a graph is stored so
+you can work with the provided Lab 1 code.

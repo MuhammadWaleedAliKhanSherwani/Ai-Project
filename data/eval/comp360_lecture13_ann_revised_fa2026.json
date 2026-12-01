@@ -1,0 +1,15 @@
+{
+  "id": "comp360_lecture13_ann_revised_fa2026",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_lecture13_ann_revised_fa2026.txt",
+  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "gold_sentences": [
+    "Adds non-linearity into a neural network.",
+    "At each neuron, the weighted sum of inputs is calculated and passed through an activation function to introduce non-linearity.",
+    "The loss function (L) quantifies how far the network's prediction is from the ground truth.",
+    "Multiclass classification → probabilities across classes → softmax + categorical crossentropy.",
+    "Application: Gradient descent iteratively adjusts parameters to reduce a loss function.",
+    "One training instance: forward pass → loss → gradients backward → parameter updates."
+  ]
+}

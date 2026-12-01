@@ -1,0 +1,98 @@
+COMP360 Fall 2026
+Lecture 6
+From Search to Knowledge Representation
+First-Order Logic (FOL) and a preview of PROLOG
+
+Learning goals
+• Explain why propositional logic is limited for general rules
+• Identify predicates, constants, variables and quantifiers
+• Translate simple English statements into FOL
+• Trace an inference from a fact and a rule
+
+Why represent knowledge?
+• Search: explores candidate states and paths
+• Knowledge representation: encodes facts and general rules
+• Inference: derives conclusions supported by those rules
+• Applications: rule-based decision support and planning
+
+Propositional logic: the simplistic approach
+• Human_Socrates
+• Human_Plato
+• Human_Socrates → Mortal_Socrates
+• Human_Plato → Mortal_Plato
+How would we express the same rule for everyone?
+
+Enter First Order Logic (FOL): can express general rules
+• Human(socrates)
+• ∀x (Human(x) → Mortal(x))
+• Therefore: Mortal(socrates)
+One rule can apply to many individuals
+
+The vocabulary of FOL
+• Constant: socrates
+• Variable: x
+• Predicate: Human(x), Parent(x,y)
+• Function term: MotherOf(x)
+• Quantifiers: ∀ (all), ∃ (some)
+
+Quantifiers: “all” versus “some”
+• ∀x (Student(x) → Studies(x))
+• ∃x (Student(x) ∧ Studies(x))
+• Universal rules often use implication
+• Existential examples often use conjunction
+
+Translation practice: example together
+English → First-Order Logic
+Every CS student studies AI.
+∀x ( CSStudent(x) → Studies(x, AI) )
+Why ∀ rather than ∃? Why → rather than ∧?
+Think about what the English sentence commits us to.
+
+Translation practice: you try
+Some student is enrolled in AI.
+Your translation:
+Translation: ∃x ( Student(x) ∧ Enrolled(x, AI) )
+Why do we use ∧ here?
+
+Translation practice: pair challenge
+Work with the person next to you.
+Every parent has at least one child.
+Try to use both ∀ and ∃.
+Translation: ∀x ( Parent(x) → ∃y ChildOf(y, x) )
+Challenge: Would ∃y ∀x ChildOf(y, x) mean the same thing?
+What would that statement actually say?
+
+Facts, rules and a knowledge base
+• Fact: Human(socrates)
+• Rule: ∀x (Human(x) → Mortal(x))
+• Knowledge base = facts + rules
+• ASK a question; TELL adds knowledge
+
+Inference: deriving new knowledge
+Start with what the knowledge base tells us.
+Rule Fact
+∀x ( Human(x) → Mortal(x) ) Human(socrates)
+Every human is mortal. Socrates is human.
+What can we conclude?
+Mortal(socrates)
+Inference lets us derive new knowledge from facts and rules.
+
+Does the conclusion follow?
+Use only the knowledge currently available.
+KB: ∀x (Human(x) → Mortal(x)) and Human(socrates)
+Can we conclude Mortal(plato) ?
+No — not from these statements alone.
+The rule applies to humans, but our knowledge base has not told us that Plato is human.
+Next week: we will make precise why conclusions follow and how a reasoning system finds them.
+
+executable rules in PROLOG: A preview
+• human(socrates).
+• mortal(X) :- human(X).
+• ?- mortal(socrates).
+• Next week: queries, variable bindings and backtracking
+
+Wrap-up and preparation
+• FOL provides objects, relations and quantifiers
+• Rules + facts support logical inference
+• PROLOG makes a useful subset executable
+• Next week: PROLOG reasoning and guided lab

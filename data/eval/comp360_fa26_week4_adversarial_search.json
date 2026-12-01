@@ -1,0 +1,15 @@
+{
+  "id": "comp360_fa26_week4_adversarial_search",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_fa26_week4_adversarial_search.txt",
+  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "gold_sentences": [
+    "A good move must account for the opponent's best response.",
+    "Minimax assumes each player chooses the best available move.",
+    "If α ≥ β, prune the remaining children.",
+    "An evaluation function estimates how favorable a position is.",
+    "Genetic Algorithms search by maintaining multiple candidate solutions and allowing the population to change over generations.",
+    "Selection gives fitter candidates a better chance to reproduce."
+  ]
+}

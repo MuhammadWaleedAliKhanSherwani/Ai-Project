@@ -1,0 +1,15 @@
+{
+  "id": "comp360_fa26_lec_2",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_fa26_lec_2.txt",
+  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "gold_sentences": [
+    "BFS is \"safe\" about finding a shallow solution, but its memory requirement can become the bottleneck.",
+    "Explore one branch as deeply as possible before backtracking.",
+    "UCS is cost-aware, but still g uninformed: it knows cost so far, not closeness to the goal.",
+    "Goal test for UCS: when a node is selected from the priority queue, not merely when generated.",
+    "1 Search requires a problem formulation: states, actions, goal test, and path cost.",
+    "5 Compare strategies using completeness, optimality, time, space, and applicability."
+  ]
+}

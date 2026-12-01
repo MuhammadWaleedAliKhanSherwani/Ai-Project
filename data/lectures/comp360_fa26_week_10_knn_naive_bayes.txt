@@ -1,0 +1,425 @@
+COMP360 Introduction to AI
+CLASSIFICATION MODELS
+
+Outline
+• K-Nearest Neighbors Classifier
+• Naïve Bayes Classifier
+• Decision Tree Classifier
+
+Classifiers
+X1
+X2
+feature Y
+X3
+category
+… Classifier
+values
+Xn
+collection of instances
+DB
+with known categories
+
+K-NEAREST NEIGHBORS (KNN)
+MODEL
+
+Simple Analogy..
+Tell me about your friends(who your neighbors are) and I
+will tell you who you are.
+
+KNN – Different names
+• K-Nearest Neighbors
+• Memory-Based Reasoning
+• Example-Based Reasoning
+• Instance-Based Learning
+• Lazy Learning
+
+What is KNN?
+• A powerful classification algorithm used in pattern recognition.
+• K nearest neighbors stores all available cases and classifies new cases based on a
+similarity measure(e.g distance function)
+• One of the top data mining algorithms used today.
+• A non-parametric lazy learning algorithm (An Instance-based Learning method).
+
+KNN: Classification
+Approach
+• An object (a new instance) is classified by a
+majority votes for its neighbor classes.
+• The object is assigned to the most common
+class amongst its K nearest
+neighbors.(measured by a distance function )
+
+Distance Measure
+Compute
+Distance
+Test
+Record
+Training
+Records Choose k of the
+“nearest” records
+
+Popular Distance Measures
+
+Minkowski Distance
+• It is a metric intended for real-valued vector spaces.
+d =
+M
+• The p value in the formula can be manipulated to give
+us different distances like:
+• p = 1, when p is set to 1 we get Manhattan distance
+• p = 2, when p is set to 2 we get Euclidean distance
+• Limit → Chebyshev’s distance
+
+Manhattan Distance (City Block Distance)
+d =
+T
+This distance is preferred over Euclidean
+distance when we have a case of high
+dimensionality.
+d ((1,1), (4,4)) = |4-1| + |4-1| = 6
+T
+.
+
+Euclidean Distance
+d
+E
+d ((1,1),(4,4))=4.24
+E
+
+Self Study
+You are given the following two data points:
+• A=(2,4,6)
+• B= (5, 1, 9)
+• Calculate Euclidean, Manhattan, and Chebyshev distance
+
+d =1- I
+J j
+where I is the Jaccard Index calculated as
+j
+I (X,Y) = |X∩Y| / |X∪Y|
+j
+where
+|X∩Y| = the number in both sets,
+|X∪Y| = the number in either set
+• Example : Researchers are studying biodiversity in two
+rainforests. They catalog specimens from 6 different
+species, A,B,C,D,E,F. 2 of the species are shared
+Jaccard
+between the two rainforests. What is the Jaccard
+Distance?
+Distance
+Solution:
+• 2 species are shared between both populations.
+• There are 6 unique species in the two populations.
+I =2/6 = 1/3
+j
+d =1-1/3=2/3=66.66%
+J
+• The two rainforests are 66.66% different (or 33.33%
+similar) from each other.
+
+Jaccard Distance Good For Not Good For
+Based on set membership Comparing sets or binary Real-valued, weighted,
+(presence/absence) data or negative data
+Ignores frequency and
+Sparse data comparison Dense numerical data
+magnitude
+
+Cosine Distance
+d = 1-Cos,
+C
+where Cos is Cosine Similarity calculated as:
+Cos(x, y) = x . y / ||x|| * ||y||
+such that
+• x . y = product (dot) of the vectors x and y.
+• ||x|| and ||y|| = length of the two vectors x and y.
+• ||x|| * ||y|| = cross product of the two vectors x and y.
+If θ = 0°, the cosine similarity If θ = 90°, the cosine similarity
+is cos(0°) = 1, and cosine is cos(90°) = 0, and cosine
+The cosine similarity between
+distance is 0 -meaning the distance is 1 - meaning the
+two vectors measures the
+two vectors overlap two vectors are orthogonal —
+cosine of the angle θ between
+completely — they are they are completely
+them.
+identical in direction (perfect dissimilar (no similarity at
+similarity). all).
+
+θ (angle between Cosine Cosine
+Meaning
+vectors) Similarity Distance
+Vectors perfectly
+0° 1 0
+aligned (identical)
+Vectors orthogonal
+90° 0 1 (completely
+dissimilar)
+Vectors are exactly
+180° -1 2
+opposite
+
+Example
+The ‘x’ vector has values, x = { 3, 2, 0, 5 }
+The ‘y’ vector has values, y = { 1, 0, 0, 0 }
+x . y = 3*1 + 2*0 + 0*0 + 5*0 = 3
+||x|| = √ [(3)^2 + (2)^2 + (0)^2 + (5)^2] = 6.16
+||y|| = √ [(1)^2 + (0)^2 + (0)^2 + (0)^2 ]= 1
+∴ Cos(x, y) = 3 / (6.16 * 1) = 0.49
+d = 1 - Cos = 1 - 0.49 = 0.51
+C
+
+Important Points About Cosine Distance
+•Cosine similarity measures orientation, not magnitude.
+•Cosine distance is small if vectors point roughly in the same direction, large if they are very
+different.
+•Range:
+•Cosine similarity ∈ [−1,1] → if negative values allowed.
+•Cosine distance ∈ [0,2].
+
+Cosine Distance Good For Not Good For
+Real-valued, high- Sparse data (text, user When absolute
+dimensional data behavior) magnitudes matter
+Only orientation/direction Pattern matching (not Zero vectors
+matters quantity matching) (undefined)
+Document similarity, word Comparing shapes,
+Exact counts, totals
+vectors trends
+
+Comparison Table – Distance Measures
+Feature/Context Cosine Distance Jaccard Distance Euclidean Distance
+Type of Data Real-valued vectors Sets or binary feature vectors Real-valued vectors
+Focus Orientation (direction) Overlap (membership) Absolute magnitude (quantity)
+Magnitude Matters? No No Yes
+Zeros Allowed? No (zero vector is undefined) Yes Yes
+Sparse Data Friendly? Yes Yes May suffer if extremely sparse
+Comparing item sets, user behaviors Distance between points in physical space,
+Good for Text analysis, embeddings, user profiles
+(presence/absence) measurements
+Interpretation of 0 Distance Vectors point in the same direction Sets are identical Vectors are exactly the same
+Interpretation of 1 Distance Vectors are orthogonal (unrelated) No overlap at all (Not bounded, value depends on difference)
+Range [0, 2] (if negatives allowed) [0, 1] [0, ∞) (unbounded)
+Sensitive to Scaling? No (scaling doesn't change angle) No Yes (larger magnitudes → larger distances)
+Optional, but often vectors are normalized
+Requires Normalization? Binary vectors are inherently normalized Often necessary to avoid scale bias
+to unit length
+Physical sciences, classical ML (k-NN,
+Common in NLP, recommender systems, social networks Market basket analysis, clustering binary data
+clustering)
+
+K-Nearest Neighbor Algorithm
+• All the instances correspond to points in an n-dimensional feature space.
+• Each instance is represented with a set of numerical attributes.
+• Each of the training data consists of a set of vectors and a class label associated with
+each vector.
+• Classification is done by comparing feature vectors of different K nearest points.
+• Select the K-nearest examples to E in the training set.
+• Assign E to the most common class among its K-nearest neighbors.
+
+3-KNN: Example
+Customer Age Income No. Class Distance from John
+credit
+cards
+sqrt [(35-37)2+(35-50)2 +(3-
+George 35 35K 3 No
+2)2]=15.16
+Rachel 22 50K 2 Yes sqrt [(22-37)2+(50-50)2 +(2-
+2)2]=15
+Steve 63 200K 1 No sqrt [(63-37)2+(200-50)2 +(1-
+2)2]=152.23
+Tom 59 170K 1 No sqrt [(59-37)2+(170-50)2 +(1-
+2)2]=122
+Anne 25 40K 4 Yes sqrt [(25-37)2+(40-50)2 +(4-
+2)2]=15.74
+John 37 50K 2 ? YES
+
+How to choose K?
+How to Choose k Why
+Try small odd numbers first (1, 3, 5, 7) Avoid ties, easy to start
+Use cross-validation Best empirical method
+Use k=sqrt(n) as initial guess Good rough start
+Tune based on validation accuracy Find optimal value from various options
+
+KNN Feature Weighting
+In regular k-NN, all features are treated equally.
+But in many real-world problems, some features are more important than others for
+classification.
+So, we can weight features during distance calculation to give more influence to important
+features.
+
+KNN Feature Weighting
+• Example- Feature weighted Euclidean distance.
+
+Feature Scaling (Normalization and Standardization)
+• Distance (esp. Euclidean) between neighbors could be dominated by
+some attributes with relatively large numbers.
+If your features have large ranges (e.g., height in cm vs weight in kg), Euclidean distance can
+
+become very large.
+• Normalization(e.g., Min-Max scaling) to bring feature values to [0,1]
+• Standardization(Z-score scaling) centers features around 0 mean
+and 1 standard deviation
+
+When to use – Rule of Thumb
+If you are using... Prefer...
+Distance-based algorithms (k-NN, K-means) Normalization (Min-Max)
+Models assuming normality (Linear Regression,
+Standardization (Z-score)
+SVM, PCA)
+Often normalization to [0,1] or standardization,
+Neural Networks
+depending on activation functions
+Data has many outliers Standardization
+
+Strengths of KNN
+• Very simple and intuitive.
+• Can be applied to the data from any distribution.
+• Good classification if the number of samples is large enough.
+Weaknesses of KNN
+• Takes more time to classify a new example.
+• need to calculate and compare distance from new
+example to all other examples.
+• Choosing k may be tricky.
+• Need large number of samples for accuracy.
+
+NAÏVE BAYES CLASSIFIER
+
+Naïve Bayes Classifier
+• Problem statement:
+• Given features X ,X ,…,X
+1 2 n
+• Predict a label Y
+• E.g. Digit classification (5 vs. 6)
+• X ,…,X  {0,1} (Blue vs. Red pixels)
+1 n
+• Y  {5,6} (predict whether a digit is a 5 or a 6)
+5 vs . 6
+Classifier
+
+The Naïve Bayes Classifier
+• A good strategy is to predict the conditional (posterior):
+• (for example: what is the probability that the image represents a 5 given
+its pixels?)
+• So … How do we compute that?
+
+The Naïve Bayes Classifier
+• Using Bayes Rule!
+Likelihood Prior
+Normalization Constant
+
+Example
+• Let’s expand this for our digit recognition task:
+Classifier
+• To classify, we’ll simply compute these two probabilities and predict based on which one is
+greater
+
+The Naïve Bayes Assumption
+• The NB classifier assumes that all features are independent given the class
+label Y
+• Equationally speaking, this translates into:
+with
+
+Naïve Bayes Assumption –
+“Naïve” but Useful
+Example : Predicting Fruit Ripeness from Size and Color
+• We want to predict: Is the fruit ripe?
+Question Answer
+• Features: Size (Small / Large) Color (Green / Red)
+Not really. Bigger fruits
+Are Size and Color
+are often riper and redder.
+independent? • What Naïve Bayes Assumes:
+There's correlation.
+Not always. For some Size and Color are conditionally independent given ripeness
+Do they contribute fruits (like strawberries),
+equally to ripeness? Color may be a stronger • That is:
+indicator.
+𝑃(Color, Size∣Ripeness)=𝑃(Color∣Ripeness)⋅𝑃(Size∣Ripeness)
+Despite the
+oversimplification, it often
+• But in Real Life?
+Then why use Naïve
+works surprisingly well in
+Bayes?
+practice, especially with
+enough training data.
+
+Naïve Bayes Classification
+• For discrete input attributes
+– Learning Phase: Given a training set S,
+For each target value of c (c = c ,,c )
+i i 1 L
+ˆ
+P(C = c )  estimate P(C = c ) with examples in S;
+i i
+For every attribute value a of each attribute x (j = 1,,n; k = 1,,N )
+jk j j
+ˆ
+P(X = a |C = c )  estimate P(X = a |C = c ) with examples in S;
+j jk i j jk i
+Output: conditional probability tables; for elements
+– Test Phase: Given an unknown instance X  = ( a  ,   , a  ) ,
+1 n
+Look up the above tables to assign the label c* to X’ if
+[ P ˆ (a|c * )P ˆ (a |c * )]P ˆ (c * ) [P ˆ (a|c)P ˆ (a |c)]P ˆ (c), c  c * , c = c ,,c
+1 n 1 n 1 L
+x
+j ,
+N
+j
+ L
+
+Example
+• Example: Play Tennis
+
+Example
+• Learning Phase
+Outlook Play=Yes Play=No Temperature Play=Yes Play=No
+Sunny 2/9 3/5 Hot 2/9 2/5
+Overcast 4/9 0/5 Mild 4/9 2/5
+Rain 3/9 2/5 Cool 3/9 1/5
+Humidity Play=Yes Play=No Wind Play=Yes Play=No
+High 3/9 4/5 Strong 3/9 3/5
+Normal 6/9 1/5 Weak 6/9 2/5
+P(Play=Yes) = 9/14 P(Play=No) = 5/14
+
+Example
+• Test Phase
+– Given a new instance,
+x’=(Outlook=Sunny, Temperature=Cool, Humidity=High, Wind=Strong)
+– Look up tables
+P(Outlook=Sunny|Play=No) = 3/5
+P(Outlook=Sunny|Play=Yes) = 2/9
+P(Temperature=Cool|Play==No) = 1/5
+P(Temperature=Cool|Play=Yes) = 3/9
+P(Huminity=High|Play=No) = 4/5
+P(Huminity=High|Play=Yes) = 3/9
+P(Wind=Strong|Play=No) = 3/5
+P(Wind=Strong|Play=Yes) = 3/9
+P(Play=No) = 5/14
+P(Play=Yes) = 9/14
+– Calculate conditional probability for each class, and output max.
+P(Yes|x’): [P(Sunny|Yes)P(Cool|Yes)P(High|Yes)P(Strong|Yes)]P(Play=Yes) = 0.0053
+P(No|x’): [P(Sunny|No) P(Cool|No)P(High|No)P(Strong|No)]P(Play=No) = 0.0206
+Classifier output:
+x x x
+Given the fact P(Yes| ’) < P(No| ’), we label ’ to be “No”.
+
+Pros:
+• Really easy to implement and fast as well
+• Often a good first classifier to try
+• Commonly used as a “punching bag” for smarter
+algorithms i.e. as a baseline algorithm to compare
+results of other, more sophisticated algorithms.
+• It performs well in multiclass prediction.
+Pros and
+• It requires less training data.
+Cons • It performs better in the case of categorical input
+variables as compared to numerical variables.
+Cons
+• Primary limitation of this algorithm is the
+assumption of independent predictors. In real life, it
+is almost impossible that we get a set of predictors
+which are completely independent.
+
+Thank You
+Any Questions?

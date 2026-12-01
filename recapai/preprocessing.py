@@ -80,7 +80,47 @@ def split_sentences(text: str) -> list[str]:
         sentences = nltk.sent_tokenize(text)
     except LookupError:
         sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])", text)
-    return [s.strip() for s in sentences if s and s.strip() and re.search(r"[A-Za-z]", s)]
+    # Punkt treats a lone letter + period as an initial ("... h of n. A* search is"),
+    # which glues two sentences together; split those again.
+    split: list[str] = []
+    for s in sentences:
+        split.extend(_INITIAL_SPLIT_RE.split(s))
+    return [s.strip() for s in split if s and s.strip() and re.search(r"[A-Za-z]", s)]
+
+
+_INITIAL_SPLIT_RE = re.compile(r"(?<=\s[a-z]\.)\s+(?=[A-Z][a-z*]|[A-Z]\*)")
+
+
+def is_informative(sentence: str, min_words: int = 4) -> bool:
+    """Reject slide debris that tokenises as a 'sentence': footers, ALL-CAPS
+    headings, tic-tac-toe boards, equations, and short fragments."""
+    words = re.findall(r"[A-Za-z][A-Za-z'\-]*", sentence)
+    if len(words) < min_words:
+        return False
+    chars = [c for c in sentence if not c.isspace()]
+    letters = sum(c.isalpha() for c in chars)
+    if chars and letters / len(chars) < 0.6:
+        return False
+    alpha_words = [w for w in words if len(w) > 1]
+    if alpha_words and sum(w.isupper() for w in alpha_words) / len(alpha_words) > 0.6:
+        return False  # heading such as "ASSESSMENT / UNINFORMED + INFORMED SEARCH"
+    stripped = sentence.strip()
+    if stripped.endswith("?"):
+        return False  # rhetorical / discussion question, not a statement to learn
+    if _FORMULA_RE.search(stripped) or _TIMING_RE.match(stripped):
+        return False  # "max(3, 2) = 3", "2 minutes: fill both MIN values"
+    if not _has_verb(sentence):
+        return False  # noun-only slide label: "Terminal state MAX turn MIN turn."
+    return True
+
+
+_FORMULA_RE = re.compile(r"=|\w\([^)]*\)\s*[=<>]")
+_TIMING_RE = re.compile(r"^\d+\s*(?:[–-]\s*\d+\s*)?(?:minutes?|mins?|hours?)\b", re.IGNORECASE)
+
+
+def _has_verb(sentence: str) -> bool:
+    tags = pos_tag(tokenize(sentence))
+    return any(tag.startswith("VB") or tag == "MD" for _, tag in tags)
 
 
 def tokenize(sentence: str) -> list[str]:
@@ -138,9 +178,12 @@ class Document:
 
 def preprocess(text: str, min_tokens: int = 2) -> Document:
     """Split into sentences and normalise. Sentences with fewer than
-    ``min_tokens`` content words (e.g. slide titles) are dropped."""
+    ``min_tokens`` content words, and slide debris rejected by
+    :func:`is_informative` (titles, footers, equations), are dropped."""
     sentences, tokens = [], []
     for sent in split_sentences(text):
+        if not is_informative(sent):
+            continue
         toks = normalize(sent)
         if len(toks) >= min_tokens:
             sentences.append(sent)

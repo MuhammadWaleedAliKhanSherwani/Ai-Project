@@ -1,0 +1,15 @@
+{
+  "id": "comp360_fa26_week_10_knn_naive_bayes",
+  "course": "COMP 360",
+  "format": "slides",
+  "source": "../lectures/comp360_fa26_week_10_knn_naive_bayes.txt",
+  "annotator": "AI draft (independent of system output) - replace with team annotation",
+  "gold_sentences": [
+    "K nearest neighbors stores all available cases and classifies new cases based on a similarity measure(e.g distance function).",
+    "A non-parametric lazy learning algorithm (An Instance-based Learning method).",
+    "The object is assigned to the most common class amongst its K nearest neighbors.",
+    "Normalization(e.g., Min-Max scaling) to bring feature values to [0,1].",
+    "The NB classifier assumes that all features are independent given the class label Y. Equationally speaking, this translates into.",
+    "Primary limitation of this algorithm is the assumption of independent predictors."
+  ]
+}
