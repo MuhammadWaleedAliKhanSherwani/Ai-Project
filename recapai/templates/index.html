@@ -69,7 +69,13 @@
   .icon-btn { padding: 8px; }
 
   /* ---------- layout ---------- */
-  .shell { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: calc(100vh - 59px); }
+  .shell { --side-w: 290px; position: relative; display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: calc(100vh - 59px); }
+  /* Drag handle on the sidebar's right edge (double-click resets the width). */
+  .resizer { position: absolute; top: 0; bottom: 0; left: calc(var(--side-w) - 4px); width: 8px; z-index: 5; cursor: col-resize; touch-action: none; }
+  .resizer::after { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background .15s; }
+  .resizer:hover::after, .resizer:focus-visible::after, .resizer.dragging::after { background: var(--accent); }
+  .resizer:focus-visible { outline: none; }
+  body.resizing { cursor: col-resize; user-select: none; }
   .sidebar { border-right: 1px solid var(--line); padding: 18px 14px; position: sticky; top: 59px; height: calc(100vh - 59px);
              overflow-y: auto; background: var(--bg); }
   .main { padding: 32px 40px 80px; max-width: 980px; width: 100%; margin: 0 auto; }
@@ -77,6 +83,7 @@
   .scrim { display: none; }
   @media (max-width: 960px) {
     .shell { grid-template-columns: minmax(0, 1fr); }
+    .resizer { display: none; }
     .sidebar { position: fixed; z-index: 40; left: 0; top: 0; height: 100vh; width: min(320px, 86vw); transform: translateX(-100%);
                transition: transform .2s ease; box-shadow: var(--shadow); background: var(--surface); }
     .sidebar.open { transform: none; }
@@ -276,7 +283,7 @@
   #printView { display: none; }
   @media print {
     body { background: #fff; color: #000; }
-    .topbar, .sidebar, .scrim, .main, .toast { display: none !important; }
+    .topbar, .sidebar, .resizer, .scrim, .main, .toast { display: none !important; }
     .shell { display: block; }
     #printView { display: block; font: 12pt/1.55 var(--reading); padding: 0; }
     #printView h1 { font: 500 24pt var(--display); margin: 0 0 4pt; }
@@ -324,6 +331,7 @@
     <div class="search"><svg class="icon"><use href="#i-search"/></svg><input id="libSearch" type="search" placeholder="Search recaps" aria-label="Search recaps"></div>
     <ul class="lib-list" id="libList"></ul>
   </aside>
+  <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize library" tabindex="0" title="Drag to resize · double-click to reset"></div>
   <div class="scrim" id="scrim"></div>
 
   <main class="main">
@@ -498,6 +506,47 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
+// ----- resizable library sidebar (width remembered per browser) -----
+(() => {
+  const shell = document.querySelector('.shell'), handle = $('resizer');
+  const DEFAULT = 290, MIN = 200;
+  const max = () => Math.max(MIN, Math.min(600, Math.round(window.innerWidth * 0.5)));
+  const clamp = (w) => Math.max(MIN, Math.min(max(), Math.round(w)));
+  const apply = (w) => {
+    const v = clamp(w);
+    shell.style.setProperty('--side-w', v + 'px');
+    handle.setAttribute('aria-valuenow', v); handle.setAttribute('aria-valuemin', MIN); handle.setAttribute('aria-valuemax', max());
+    return v;
+  };
+  let width = apply(store.get('recapai:sideWidth', DEFAULT));
+  const current = () => parseFloat(getComputedStyle(shell).getPropertyValue('--side-w')) || DEFAULT;
+  const save = () => store.set('recapai:sideWidth', width);
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); handle.setPointerCapture(e.pointerId);
+    handle.classList.add('dragging'); document.body.classList.add('resizing');
+    const left = shell.getBoundingClientRect().left;
+    const move = (ev) => { width = apply(ev.clientX - left); };
+    const up = () => {
+      handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
+      handle.classList.remove('dragging'); document.body.classList.remove('resizing'); save();
+    };
+    handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+  });
+  handle.addEventListener('dblclick', () => { width = apply(DEFAULT); save(); });
+  handle.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 48 : 16;
+    if (e.key === 'ArrowLeft') width = apply(current() - step);
+    else if (e.key === 'ArrowRight') width = apply(current() + step);
+    else if (e.key === 'Home') width = apply(MIN);
+    else if (e.key === 'End') width = apply(max());
+    else return;
+    e.preventDefault(); save();
+  });
+  // Re-clamp for the current window size, but keep the chosen width for when the window widens again.
+  window.addEventListener('resize', () => { apply(store.get('recapai:sideWidth', DEFAULT)); });
+})();
+
 const state = { recap: null, tab: 'notes', deck: [], order: [], pos: 0, known: new Set(), round: [], answers: {} };
 
 async function api(url, opts = {}) {
