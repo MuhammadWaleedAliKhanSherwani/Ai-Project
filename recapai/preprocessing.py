@@ -119,6 +119,10 @@ _TIMING_RE = re.compile(r"^\d+\s*(?:[–-]\s*\d+\s*)?(?:minutes?|mins?|hours?)\b
 
 
 def _has_verb(sentence: str) -> bool:
+    # The regex fallback in pos_tag() never produces verb tags, so without the
+    # NLTK tagger this check would reject every sentence. Skip it in that case.
+    if not ensure_nltk_data().get("averaged_perceptron_tagger_eng", False):
+        return True
     tags = pos_tag(tokenize(sentence))
     return any(tag.startswith("VB") or tag == "MD" for _, tag in tags)
 

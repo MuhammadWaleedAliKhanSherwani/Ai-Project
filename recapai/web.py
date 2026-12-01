@@ -13,7 +13,7 @@ from .input_handler import load_file
 from .output import anki_csv_from_dict, markdown_from_dict, text_from_dict
 from .pipeline import RecapAI
 from .storage import Library
-from .summarizer import SIMILARITIES
+from .summarizer import DEFAULT_SIMILARITY, SIMILARITIES
 
 ALLOWED = {".txt", ".md", ".pdf", ".pptx", ".docx"}
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
@@ -48,7 +48,8 @@ def create_app(db_path: str | Path | None = None) -> Flask:
 
     @app.get("/")
     def index():
-        return render_template("index.html", similarities=SIMILARITIES, samples=samples())
+        return render_template("index.html", similarities=SIMILARITIES, default_similarity=DEFAULT_SIMILARITY,
+                               samples=samples())
 
     @app.get("/sample/<name>")
     def sample(name: str):
@@ -60,20 +61,25 @@ def create_app(db_path: str | Path | None = None) -> Flask:
     @app.post("/api/recap")
     def recap():
         text = request.form.get("text", "")
-        upload = request.files.get("file")
+        uploads = [u for u in request.files.getlist("file") if u and u.filename]
         filename = None
-        if upload and upload.filename:
-            filename = upload.filename
-            suffix = Path(filename).suffix.lower()
-            if suffix not in ALLOWED:
-                return jsonify({"error": f"Unsupported file type {suffix}"}), 400
+        if uploads:
+            # Several files are read in order and combined into one recap.
+            for upload in uploads:
+                suffix = Path(upload.filename).suffix.lower()
+                if suffix not in ALLOWED:
+                    return jsonify({"error": f"Unsupported file type {suffix} ({upload.filename})"}), 400
+            parts = []
             with tempfile.TemporaryDirectory() as tmp:
-                tmp_path = Path(tmp) / f"upload{suffix}"
-                upload.save(tmp_path)
-                try:
-                    text = load_file(tmp_path)
-                except Exception as exc:  # surface extraction problems to the user
-                    return jsonify({"error": f"Could not read file: {exc}"}), 400
+                for i, upload in enumerate(uploads):
+                    tmp_path = Path(tmp) / f"upload{i}{Path(upload.filename).suffix.lower()}"
+                    upload.save(tmp_path)
+                    try:
+                        parts.append(load_file(tmp_path))
+                    except Exception as exc:  # surface extraction problems to the user
+                        return jsonify({"error": f"Could not read {upload.filename}: {exc}"}), 400
+            text = "\n\n".join(p for p in parts if p.strip())
+            filename = uploads[0].filename
         if not text.strip():
             return jsonify({"error": "Please paste lecture text or upload a file."}), 400
 
@@ -84,9 +90,9 @@ def create_app(db_path: str | Path | None = None) -> Flask:
             except ValueError:
                 return default
 
-        similarity = request.form.get("similarity", "tfidf")
+        similarity = request.form.get("similarity", DEFAULT_SIMILARITY)
         if similarity not in SIMILARITIES:
-            similarity = "tfidf"
+            similarity = DEFAULT_SIMILARITY
         length = request.form.get("length", "auto")
         engine = RecapAI(num_notes=as_int("notes", None), num_questions=as_int("questions", 10),
                          similarity=similarity, note_fraction=LENGTHS.get(length))
@@ -98,6 +104,8 @@ def create_app(db_path: str | Path | None = None) -> Flask:
         data["sentences"] = result.document.sentences
         data["word_count"] = len(text.split())
         title = (request.form.get("title") or "").strip() or _title_from(text, filename)
+        if not (request.form.get("title") or "").strip() and len(uploads) > 1:
+            title += f" + {len(uploads) - 1} more"
         settings = {"similarity": similarity, "length": length,
                     "questions": engine.num_questions, "notes": as_int("notes", None)}
         return jsonify(library.create(title[:200], text, settings, data))

@@ -75,5 +75,25 @@ def test_exports(client):
     assert client.get(f"/api/recaps/{rid}/export/docx").status_code == 400
 
 
+def test_multiple_files_combined_into_one_recap(client):
+    other = ROOT / "data" / "samples" / "cpu_scheduling_notes.txt"
+    files = [(io.BytesIO(SAMPLE.read_bytes()), "search_week.txt"),
+             (io.BytesIO(other.read_bytes()), "cpu_week.txt")]
+    r = client.post("/api/recap", data={"file": files, "questions": "5"},
+                    content_type="multipart/form-data")
+    assert r.status_code == 200, r.get_json()
+    rec = r.get_json()
+    assert rec["title"] == "Search week + 1 more"
+    sentences = " ".join(rec["result"]["sentences"]).lower()
+    assert "heuristic" in sentences and "round robin" in sentences
+    assert len(client.get("/api/recaps").get_json()) == 1
+
+
+def test_unsupported_file_in_batch_rejected(client):
+    files = [(io.BytesIO(SAMPLE.read_bytes()), "ok.txt"), (io.BytesIO(b"x"), "bad.exe")]
+    r = client.post("/api/recap", data={"file": files}, content_type="multipart/form-data")
+    assert r.status_code == 400 and "bad.exe" in r.get_json()["error"]
+
+
 def test_empty_input_rejected(client):
     assert client.post("/api/recap", data={"text": "  "}).status_code == 400

@@ -343,11 +343,11 @@
 
         <label class="drop" id="drop">
           <span class="drop-icon"><svg class="icon"><use href="#i-upload"/></svg></span>
-          <span id="dropText"><strong>Drop a file here</strong> or click to browse<small>PDF, PowerPoint, Markdown or plain text · up to 20 MB</small></span>
-          <input type="file" name="file" id="file" accept=".txt,.md,.pdf,.pptx,.docx" hidden>
+          <span id="dropText"><strong>Drop files here</strong> or click to browse<small>PDF, PowerPoint, Word, Markdown or plain text · several files are combined into one recap · up to 20 MB in total</small></span>
+          <input type="file" name="file" id="file" accept=".txt,.md,.pdf,.pptx,.docx" multiple hidden>
         </label>
-        <div id="fileRow" hidden><span class="file-chip"><span id="fileName"></span><button type="button" id="clearFile" aria-label="Remove file"><svg class="icon" style="width:14px;height:14px"><use href="#i-x"/></svg></button></span>
-          <span class="hint" style="margin-left:8px">The file is used instead of any pasted text.</span></div>
+        <div id="fileRow" hidden><span id="fileChips" style="display:inline-flex;flex-wrap:wrap;gap:6px"></span>
+          <span class="hint" style="margin-left:8px">Files are used instead of any pasted text.</span></div>
 
         <div class="or">or paste text</div>
 
@@ -383,7 +383,7 @@
             <div>
               <label class="field-label" for="similarity">Ranking method</label>
               <select class="text-input" name="similarity" id="similarity">
-                {% for s in similarities %}<option value="{{ s }}">{{ {'tfidf': 'TF-IDF cosine (recommended)', 'overlap': 'Word overlap (classic TextRank)', 'bm25': 'BM25 relevance'}.get(s, s) }}</option>{% endfor %}
+                {% for s in similarities %}<option value="{{ s }}"{% if s == default_similarity %} selected{% endif %}>{{ {'tfidf': 'TF-IDF cosine', 'overlap': 'Word overlap (classic TextRank)', 'bm25': 'BM25 relevance (recommended)'}.get(s, s) }}</option>{% endfor %}
               </select>
             </div>
             <div>
@@ -570,18 +570,35 @@ document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('clic
     if (!$('title').value) $('title').value = b.textContent.trim();
   } catch (e) { showErr(e.message); }
 }));
-function setFile(f) {
-  $('fileRow').hidden = !f; $('fileName').textContent = f ? `${f.name} · ${(f.size / 1024).toFixed(0)} KB` : '';
+// Chosen files are kept here so picking or dropping more adds to the list
+// instead of replacing it; the hidden <input> is kept in sync for FormData.
+let chosenFiles = [];
+function syncFiles() {
+  const dt = new DataTransfer(); chosenFiles.forEach(f => dt.items.add(f)); $('file').files = dt.files;
+  $('fileRow').hidden = !chosenFiles.length;
+  const chips = $('fileChips'); chips.innerHTML = '';
+  chosenFiles.forEach((f, i) => {
+    const chip = document.createElement('span'); chip.className = 'file-chip';
+    const name = document.createElement('span'); name.textContent = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
+    const rm = document.createElement('button'); rm.type = 'button'; rm.setAttribute('aria-label', `Remove ${f.name}`);
+    rm.innerHTML = '<svg class="icon" style="width:14px;height:14px"><use href="#i-x"/></svg>';
+    rm.onclick = () => { chosenFiles.splice(i, 1); syncFiles(); };
+    chip.append(name, rm); chips.append(chip);
+  });
 }
-function clearFile() { $('file').value = ''; setFile(null); }
-$('file').addEventListener('change', () => setFile($('file').files[0]));
-$('clearFile').onclick = clearFile;
+function addFiles(list) {
+  for (const f of list) {
+    if (!chosenFiles.some(c => c.name === f.name && c.size === f.size)) chosenFiles.push(f);
+  }
+  syncFiles();
+}
+function clearFile() { chosenFiles = []; syncFiles(); }
+$('file').addEventListener('change', () => addFiles([...$('file').files]));
 const drop = $('drop');
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => {
-  const f = e.dataTransfer.files[0]; if (!f) return;
-  const dt = new DataTransfer(); dt.items.add(f); $('file').files = dt.files; setFile(f);
+  if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]);
 });
 function showErr(msg) { $('err').textContent = msg; $('err').hidden = !msg; }
 
