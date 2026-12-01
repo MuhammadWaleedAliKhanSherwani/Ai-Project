@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -66,9 +67,25 @@ class Library:
             "attempts": row["attempts"],
         }
 
-    def create(self, title: str, source_text: str, settings: dict, result: dict) -> dict:
+    @property
+    def files_dir(self) -> Path:
+        """Uploaded source files are kept next to the database, one folder per recap."""
+        return self.path.parent / "files"
+
+    def create(self, title: str, source_text: str, settings: dict, result: dict,
+               files: list[tuple[str, bytes]] | None = None) -> dict:
+        """Save a recap. ``files`` = the uploaded (original name, content) pairs, kept so the
+        user can open them later; their names and sizes are recorded in ``settings["sources"]``."""
         rid = uuid.uuid4().hex[:12]
         now = _now()
+        if files is not None:
+            settings = {**settings, "sources": [
+                {"name": name, "size": len(data), "type": Path(name).suffix.lower().lstrip(".")}
+                for name, data in files]}
+            folder = self.files_dir / rid
+            folder.mkdir(parents=True, exist_ok=True)
+            for i, (name, data) in enumerate(files):
+                (folder / f"{i}{Path(name).suffix.lower()}").write_bytes(data)
         with self._connect() as con:
             con.execute(
                 "INSERT INTO recaps (id, title, created_at, updated_at, source_text, settings, result)"
@@ -76,6 +93,17 @@ class Library:
                 (rid, title, now, now, source_text, json.dumps(settings), json.dumps(result)),
             )
         return self.get(rid)
+
+    def source_file(self, rid: str, index: int) -> tuple[Path, dict] | None:
+        """Path and metadata of a recap's ``index``-th uploaded file, or None."""
+        rec = self.get(rid)
+        sources = (rec or {}).get("settings", {}).get("sources") or []
+        if not 0 <= index < len(sources):
+            return None
+        meta = sources[index]
+        suffix = f".{meta['type']}" if meta.get("type") else ""
+        path = self.files_dir / rid / f"{index}{suffix}"
+        return (path, meta) if path.is_file() else None
 
     def get(self, rid: str) -> dict | None:
         with self._connect() as con:
@@ -116,4 +144,7 @@ class Library:
 
     def delete(self, rid: str) -> bool:
         with self._connect() as con:
-            return con.execute("DELETE FROM recaps WHERE id = ?", (rid,)).rowcount > 0
+            deleted = con.execute("DELETE FROM recaps WHERE id = ?", (rid,)).rowcount > 0
+        if deleted:
+            shutil.rmtree(self.files_dir / rid, ignore_errors=True)
+        return deleted

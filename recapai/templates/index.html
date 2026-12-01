@@ -266,6 +266,23 @@
   .result p { color: var(--ink-2); margin: 8px 0 16px; }
   .result .btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
+  /* source files */
+  .src-files { list-style: none; margin: 0; padding: 4px 0; }
+  .src-files li { display: flex; align-items: center; gap: 12px; padding: 12px 18px; }
+  .src-files li + li { border-top: 1px solid var(--line); }
+  .src-files .ft { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 11px; font-weight: 600;
+                   letter-spacing: .04em; text-transform: uppercase; background: var(--accent-soft); color: var(--accent); }
+  .src-files .nm { flex: 1; min-width: 0; }
+  .src-files .nm b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src-files .nm small { color: var(--muted); font-size: 12.5px; }
+  .src-files .acts { display: flex; gap: 8px; flex: none; }
+  .src-viewer { margin-top: 14px; overflow: hidden; }
+  .src-viewer-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .src-viewer-bar b { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* color-scheme: light keeps plain-text files dark-on-white even when the app is in dark mode */
+  .src-viewer iframe { display: block; width: 100%; height: 78vh; border: 0; background: #fff; color-scheme: light; }
+  .src-from { margin: 10px 2px 0; }
+  .src-from a { color: inherit; }
   /* source */
   .source { font: 17px/1.75 var(--reading); color: var(--ink-2); padding: 24px 28px; }
   .source .s { border-radius: 4px; transition: background .4s; }
@@ -450,6 +467,7 @@
         <div>
           <div class="section-title"><h2>Notes</h2><span class="hint">Key terms are highlighted</span></div>
           <ol class="notes card" id="notesList"></ol>
+          <p class="hint src-from" id="notesFrom" hidden></p>
         </div>
         <div>
           <div class="section-title"><h2>Key terms</h2><span class="hint">With the sentence each comes from</span></div>
@@ -488,6 +506,17 @@
       </div>
 
       <div data-panel="source" hidden>
+        <div id="srcFilesWrap" style="margin-bottom:28px">
+          <div class="section-title"><h2>Source files</h2><span class="hint" id="srcFilesHint"></span></div>
+          <ul class="card src-files" id="srcFiles"></ul>
+          <div class="card src-viewer" id="srcViewer" hidden>
+            <div class="src-viewer-bar"><b id="srcViewerName"></b>
+              <a class="btn small" id="srcViewerTab" target="_blank" rel="noopener">Open in new tab</a>
+              <button class="btn small" type="button" id="srcViewerClose" aria-label="Close viewer"><svg class="icon"><use href="#i-x"/></svg>Close</button>
+            </div>
+            <iframe id="srcViewerFrame" title="Source file"></iframe>
+          </div>
+        </div>
         <div class="section-title"><h2>Original lecture</h2><span class="legend"><i></i>Used in your notes</span></div>
         <div class="card source" id="source"></div>
       </div>
@@ -687,6 +716,54 @@ function highlighter(terms) {
   return (s) => esc(s).replace(re, '<mark>$1</mark>');
 }
 
+// Uploaded files behind a recap: listed in the Source tab (open in the browser or download)
+// and named under the notes. settings.sources is missing for recaps made before files were kept.
+function renderSourceFiles(rec) {
+  const sources = (rec.settings || {}).sources;
+  const fileUrl = (i, download) => `/api/recaps/${rec.id}/files/${i}${download ? '?download=1' : ''}`;
+  const viewable = (s) => ['pdf', 'txt', 'md'].includes(s.type);
+  const size = (b) => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+  const kind = { pdf: 'PDF', pptx: 'PowerPoint', docx: 'Word', md: 'Markdown', txt: 'Text' };
+  if (!sources) {
+    $('srcFilesHint').textContent = '';
+    $('srcFiles').innerHTML = '<li class="empty" style="display:block;padding:18px">Files weren’t kept for recaps made before this version. New uploads are saved here.</li>';
+  } else if (!sources.length) {
+    $('srcFilesHint').textContent = '';
+    $('srcFiles').innerHTML = '<li class="empty" style="display:block;padding:18px">This recap was made from pasted text.</li>';
+  } else {
+    $('srcFilesHint').textContent = `${sources.length} file${sources.length > 1 ? 's' : ''} used for these notes`;
+    $('srcFiles').innerHTML = sources.map((s, i) => `<li>
+        <span class="ft">${esc(s.type || 'file')}</span>
+        <span class="nm"><b title="${esc(s.name)}">${esc(s.name)}</b><small>${kind[s.type] || 'File'} · ${size(s.size)}</small></span>
+        <span class="acts">
+          ${viewable(s) ? `<button class="btn small" type="button" data-view="${i}">View</button>` : ''}
+          <a class="btn small" href="${fileUrl(i, true)}" download="${esc(s.name)}"><svg class="icon"><use href="#i-download"/></svg>Download</a>
+        </span></li>`).join('');
+  }
+  closeViewer();
+  $('srcFiles').querySelectorAll('[data-view]').forEach(b => b.onclick = () => openViewer(+b.dataset.view));
+  const from = $('notesFrom');
+  from.hidden = !(sources && sources.length);
+  if (!from.hidden) {
+    from.innerHTML = 'Generated from ' + sources.map((s, i) => viewable(s)
+      ? `<a href="#" data-view="${i}">${esc(s.name)}</a>`
+      : `<a href="${fileUrl(i, true)}" download="${esc(s.name)}">${esc(s.name)}</a>`).join(', ');
+    from.querySelectorAll('[data-view]').forEach(a => a.onclick = (e) => { e.preventDefault(); setTab('source'); openViewer(+a.dataset.view); });
+  }
+
+  // Show a PDF or text file inside the Source tab, using the browser's own viewer.
+  function openViewer(i) {
+    const s = sources[i];
+    $('srcViewerName').textContent = s.name;
+    $('srcViewerTab').href = fileUrl(i);
+    $('srcViewerFrame').src = fileUrl(i);
+    $('srcViewer').hidden = false;
+    $('srcViewer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+function closeViewer() { $('srcViewer').hidden = true; $('srcViewerFrame').removeAttribute('src'); }
+$('srcViewerClose').onclick = closeViewer;
+
 function renderRecap() {
   const rec = state.recap, d = rec.result, sentences = d.sentences || [];
   document.title = rec.title + ' · RecapAI';
@@ -716,6 +793,8 @@ function renderRecap() {
     ? (() => { const used = new Set(d.notes.map(n => n.index));
         return sentences.map((s, i) => `<span class="s${used.has(i) ? ' hl' : ''}" id="s-${i}">${esc(s)}</span>`).join(' '); })()
     : `<div style="white-space:pre-wrap">${esc(rec.source_text)}</div>`;
+
+  renderSourceFiles(rec);
 
   const base = `/api/recaps/${rec.id}/export/`;
   $('expMd').href = base + 'md'; $('expTxt').href = base + 'txt'; $('expAnki').href = base + 'anki';

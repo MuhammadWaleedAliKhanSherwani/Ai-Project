@@ -89,6 +89,38 @@ def test_multiple_files_combined_into_one_recap(client):
     assert len(client.get("/api/recaps").get_json()) == 1
 
 
+def test_uploaded_files_are_kept_and_can_be_opened(tmp_path):
+    app = create_app(db_path=tmp_path / "lib.db")
+    app.testing = True
+    client = app.test_client()
+    search, cpu = SAMPLE.read_bytes(), (ROOT / "data" / "samples" / "cpu_scheduling_notes.txt").read_bytes()
+    files = [(io.BytesIO(search), "week 4 search.txt"), (io.BytesIO(cpu), "cpu.md")]
+    rec = client.post("/api/recap", data={"file": files, "questions": "5"},
+                      content_type="multipart/form-data").get_json()
+    rid = rec["id"]
+    assert rec["settings"]["sources"] == [
+        {"name": "week 4 search.txt", "size": len(search), "type": "txt"},
+        {"name": "cpu.md", "size": len(cpu), "type": "md"}]
+
+    shown = client.get(f"/api/recaps/{rid}/files/0")
+    assert shown.status_code == 200 and shown.data == search
+    assert shown.mimetype == "text/plain" and "attachment" not in shown.headers.get("Content-Disposition", "")
+    saved = client.get(f"/api/recaps/{rid}/files/1?download=1")
+    assert saved.data == cpu and "attachment" in saved.headers["Content-Disposition"]
+    assert "cpu.md" in saved.headers["Content-Disposition"]
+    assert client.get(f"/api/recaps/{rid}/files/2").status_code == 404
+    assert client.get("/api/recaps/nope/files/0").status_code == 404
+
+    assert client.delete(f"/api/recaps/{rid}").status_code == 204
+    assert not (tmp_path / "files" / rid).exists()
+
+
+def test_pasted_text_has_no_source_files(client):
+    rec = _create(client)
+    assert rec["settings"]["sources"] == []
+    assert client.get(f"/api/recaps/{rec['id']}/files/0").status_code == 404
+
+
 def test_unsupported_file_in_batch_rejected(client):
     files = [(io.BytesIO(SAMPLE.read_bytes()), "ok.txt"), (io.BytesIO(b"x"), "bad.exe")]
     r = client.post("/api/recap", data={"file": files}, content_type="multipart/form-data")

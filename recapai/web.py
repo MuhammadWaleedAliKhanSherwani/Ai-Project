@@ -7,7 +7,7 @@ import re
 import tempfile
 from pathlib import Path
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request, send_file
 
 from .input_handler import load_file
 from .output import anki_csv_from_dict, markdown_from_dict, text_from_dict
@@ -16,6 +16,14 @@ from .storage import Library
 from .summarizer import DEFAULT_SIMILARITY, SIMILARITIES
 
 ALLOWED = {".txt", ".md", ".pdf", ".pptx", ".docx"}
+FILE_TYPES = {
+    "pdf": "application/pdf",
+    "txt": "text/plain; charset=utf-8",
+    "md": "text/plain; charset=utf-8",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+}
+VIEWABLE = {"pdf", "txt", "md"}  # the browser can show these itself; Word and PowerPoint are downloaded
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
 # Summary length presets: fraction of the lecture kept as notes (None = auto).
 LENGTHS = {"short": 0.12, "medium": 0.25, "long": 0.4}
@@ -62,6 +70,7 @@ def create_app(db_path: str | Path | None = None) -> Flask:
     def recap():
         text = request.form.get("text", "")
         uploads = [u for u in request.files.getlist("file") if u and u.filename]
+        saved_files: list[tuple[str, bytes]] = []  # kept with the recap so they can be reopened
         filename = None
         if uploads:
             # Several files are read in order and combined into one recap.
@@ -72,8 +81,10 @@ def create_app(db_path: str | Path | None = None) -> Flask:
             parts = []
             with tempfile.TemporaryDirectory() as tmp:
                 for i, upload in enumerate(uploads):
+                    data = upload.read()
+                    saved_files.append((Path(upload.filename).name, data))
                     tmp_path = Path(tmp) / f"upload{i}{Path(upload.filename).suffix.lower()}"
-                    upload.save(tmp_path)
+                    tmp_path.write_bytes(data)
                     try:
                         parts.append(load_file(tmp_path))
                     except Exception as exc:  # surface extraction problems to the user
@@ -108,7 +119,7 @@ def create_app(db_path: str | Path | None = None) -> Flask:
             title += f" + {len(uploads) - 1} more"
         settings = {"similarity": similarity, "length": length,
                     "questions": engine.num_questions, "notes": as_int("notes", None)}
-        return jsonify(library.create(title[:200], text, settings, data))
+        return jsonify(library.create(title[:200], text, settings, data, files=saved_files))
 
     @app.get("/api/recaps")
     def list_recaps():
@@ -134,6 +145,20 @@ def create_app(db_path: str | Path | None = None) -> Flask:
     @app.delete("/api/recaps/<rid>")
     def delete_recap(rid: str):
         return ("", 204) if library.delete(rid) else not_found()
+
+    @app.get("/api/recaps/<rid>/files/<int:index>")
+    def source_file(rid: str, index: int):
+        """An uploaded source file: shown in the browser (PDF viewer, plain text) or,
+        with ``?download=1`` or for Word/PowerPoint, downloaded under its original name."""
+        found = library.source_file(rid, index)
+        if found is None:
+            return jsonify({"error": "File not found"}), 404
+        path, meta = found
+        mime = FILE_TYPES.get(meta.get("type", ""), "application/octet-stream")
+        inline = request.args.get("download") != "1" and meta.get("type") in VIEWABLE
+        resp = send_file(path, mimetype=mime, as_attachment=not inline, download_name=meta["name"])
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        return resp
 
     @app.get("/api/recaps/<rid>/export/<fmt>")
     def export_recap(rid: str, fmt: str):
