@@ -37,9 +37,9 @@ Lecture text ─► Input Handler ─► Preprocessing ─► TextRank Summariza
 
 The TextRank graph can use three edge weights, chosen with `--similarity`:
 
-- `tfidf` (default): cosine similarity of TF-IDF sentence vectors.
+- `bm25` (default): a symmetrised BM25 similarity. It is the default because it scored best in the evaluation below.
+- `tfidf`: cosine similarity of TF-IDF sentence vectors. This was the original default.
 - `overlap`: the original TextRank word-overlap measure.
-- `bm25`: a symmetrised BM25 similarity.
 
 ## Setup
 
@@ -123,9 +123,9 @@ Results on the 14 lectures (`results/eval_report.md`):
 
 | System | ROUGE-1 F1 | ROUGE-2 F1 | Sentence F1 |
 |---|---|---|---|
-| TextRank, BM25 similarity | **0.466** | **0.314** | **0.295** |
+| TextRank, BM25 similarity (default) | **0.466** | **0.314** | **0.295** |
 | TextRank, overlap similarity | 0.444 | 0.296 | 0.290 |
-| TextRank, TF-IDF similarity (default) | 0.399 | 0.211 | 0.193 |
+| TextRank, TF-IDF similarity (original default) | 0.399 | 0.211 | 0.193 |
 | Lede (first *k* sentences) | 0.327 | 0.167 | 0.143 |
 | Random (25 seeds) | 0.339 | 0.170 | 0.147 |
 

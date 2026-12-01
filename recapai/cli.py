@@ -117,7 +117,7 @@ def cmd_web(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    from .summarizer import SIMILARITIES
+    from .summarizer import DEFAULT_SIMILARITY, SIMILARITIES
 
     p = argparse.ArgumentParser(prog="recapai", description="RecapAI: turn lecture text into notes and quizzes.")
     sub = p.add_subparsers(dest="command", required=True)
@@ -126,7 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("input")
     r.add_argument("-n", "--notes", type=int, default=None, help="number of note sentences (default: ~25%% of lecture)")
     r.add_argument("-q", "--questions", type=int, default=10)
-    r.add_argument("-s", "--similarity", choices=SIMILARITIES, default="tfidf")
+    r.add_argument("-s", "--similarity", choices=SIMILARITIES, default=DEFAULT_SIMILARITY)
     r.add_argument("-f", "--format", choices=["text", "md", "json"], default="text")
     r.add_argument("-o", "--output")
     r.add_argument("--title")

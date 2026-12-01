@@ -9,7 +9,7 @@ from .input_handler import clean_text, load_file
 from .keywords import KeyTerm, KeywordExtractor
 from .preprocessing import Document, preprocess
 from .quiz import Question, generate_quiz
-from .summarizer import RankedSentence, summarize
+from .summarizer import DEFAULT_SIMILARITY, RankedSentence, summarize
 
 
 @dataclass
@@ -36,7 +36,7 @@ class RecapAI:
     """Turn lecture text into notes (TextRank) and a quiz (TF-IDF + POS templates)."""
 
     def __init__(self, num_notes: int | None = None, num_questions: int = 10,
-                 similarity: str = "tfidf", num_key_terms: int = 10,
+                 similarity: str = DEFAULT_SIMILARITY, num_key_terms: int = 10,
                  include_short_answer: bool = True, note_fraction: float | None = None):
         self.num_notes = num_notes
         self.note_fraction = note_fraction

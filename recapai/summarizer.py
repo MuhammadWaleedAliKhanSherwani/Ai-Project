@@ -5,9 +5,10 @@ iteration (NetworkX) scores each sentence; the top-k become the notes.
 
 Three similarity functions are provided so they can be compared/tuned on
 lecture text, following Barrios et al. (2016):
-  * ``tfidf``   - cosine similarity of TF-IDF vectors (default)
+  * ``tfidf``   - cosine similarity of TF-IDF vectors
   * ``overlap`` - original TextRank word-overlap measure
-  * ``bm25``    - BM25-style similarity (symmetrised)
+  * ``bm25``    - BM25-style similarity (symmetrised); the default, since it
+                  scored best on the COMP 360 evaluation (results/eval_report.md)
 Baselines used in the evaluation plan (lede, random) live here too.
 """
 
@@ -26,6 +27,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 from .preprocessing import Document
 
 SIMILARITIES = ("tfidf", "overlap", "bm25")
+DEFAULT_SIMILARITY = "bm25"
 
 
 @dataclass
@@ -35,7 +37,7 @@ class RankedSentence:
     score: float
 
 
-def similarity_matrix(doc: Document, method: str = "tfidf") -> np.ndarray:
+def similarity_matrix(doc: Document, method: str = DEFAULT_SIMILARITY) -> np.ndarray:
     n = len(doc)
     if n == 0:
         return np.zeros((0, 0))
@@ -88,7 +90,7 @@ def _bm25_matrix(tokens: list[list[str]], k1: float = 1.2, b: float = 0.75) -> n
     return sim
 
 
-def textrank_scores(doc: Document, similarity: str = "tfidf", damping: float = 0.85) -> list[float]:
+def textrank_scores(doc: Document, similarity: str = DEFAULT_SIMILARITY, damping: float = 0.85) -> list[float]:
     n = len(doc)
     if n == 0:
         return []
@@ -102,14 +104,14 @@ def textrank_scores(doc: Document, similarity: str = "tfidf", damping: float = 0
     return [scores[i] for i in range(n)]
 
 
-def rank_sentences(doc: Document, similarity: str = "tfidf") -> list[RankedSentence]:
+def rank_sentences(doc: Document, similarity: str = DEFAULT_SIMILARITY) -> list[RankedSentence]:
     """All sentences sorted by TextRank score (highest first)."""
     scores = textrank_scores(doc, similarity)
     ranked = [RankedSentence(i, doc.sentences[i], s) for i, s in enumerate(scores)]
     return sorted(ranked, key=lambda r: (-r.score, r.index))
 
 
-def summarize(doc: Document, k: int = 5, similarity: str = "tfidf",
+def summarize(doc: Document, k: int = 5, similarity: str = DEFAULT_SIMILARITY,
               redundancy_threshold: float = 0.7) -> list[RankedSentence]:
     """Top-k TextRank sentences, skipping near-duplicates, returned in original order."""
     ranked = rank_sentences(doc, similarity)
