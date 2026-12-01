@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 results/quiz_review.csv
+
+# Extracted COMP 360 lecture text (instructor material) - kept local, not published
+data/lectures/

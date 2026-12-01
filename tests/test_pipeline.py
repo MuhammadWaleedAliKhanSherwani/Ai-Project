@@ -78,6 +78,8 @@ def test_rouge_and_overlap():
 
 
 def test_evaluation_runs_on_reference_set():
+    if not any((ROOT / "data" / "lectures").glob("*.txt")):
+        pytest.skip("lecture texts (data/lectures/) are kept local, not in the repository")
     samples = load_samples(ROOT / "data" / "eval")
     assert samples
     results = evaluate_samples(samples)

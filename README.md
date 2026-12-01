@@ -113,7 +113,7 @@ The report gives the percentage of questions that are usable as-is, usable with 
 
 ### Reference set and current results
 
-- `data/lectures/` holds text extracted from 14 real COMP 360 (Fall 2026) documents: 13 slide decks and one reader (Week 2, priority queues and UCS).
+- `data/lectures/` holds text extracted from 14 real COMP 360 (Fall 2026) documents: 13 slide decks and one reader (Week 2, priority queues and UCS). The folder is gitignored because it contains instructor material. To reproduce the evaluation, extract the same documents into it (for example with `recapai.input_handler.load_file`).
 - `data/eval/` holds one reference file per lecture with 5–6 gold sentences.
 - `data/samples/` holds four short demo lectures written to exercise the pipeline. They are not part of the evaluation.
 
