@@ -11,6 +11,7 @@ from flask import Flask, Response, jsonify, render_template, request, send_file
 
 from .input_handler import load_file
 from .output import anki_csv_from_dict, markdown_from_dict, text_from_dict
+from .pdf_export import pdf_from_dict
 from .pipeline import RecapAI
 from .storage import Library
 from .summarizer import DEFAULT_SIMILARITY, SIMILARITIES
@@ -173,6 +174,10 @@ def create_app(db_path: str | Path | None = None) -> Flask:
             body, mime, ext = text_from_dict(d, title=title, show_answers=answers), "text/plain", "txt"
         elif fmt == "anki":
             body, mime, ext = anki_csv_from_dict(d, d.get("sentences")), "text/csv", "csv"
+        elif fmt == "pdf":
+            body = pdf_from_dict(d, title=title, show_answers=answers, created_at=rec["created_at"])
+            return Response(body, mimetype="application/pdf", headers={
+                "Content-Disposition": f'attachment; filename="{_slug(title)}.pdf"'})
         else:
             return jsonify({"error": f"Unknown export format {fmt}"}), 400
         return Response(body, mimetype=f"{mime}; charset=utf-8", headers={

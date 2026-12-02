@@ -446,10 +446,11 @@
           <details class="menu" id="exportMenu">
             <summary class="btn small"><svg class="icon"><use href="#i-download"/></svg>Export</summary>
             <div class="menu-list">
+              <a id="expPdf" download><svg class="icon"><use href="#i-print"/></svg><span>PDF handout<small>Notes, terms with definitions, quiz and answer key</small></span></a>
               <a id="expMd" download><svg class="icon"><use href="#i-notes"/></svg><span>Markdown<small>Notes, terms, quiz and answers</small></span></a>
               <a id="expTxt" download><svg class="icon"><use href="#i-source"/></svg><span>Plain text<small>For email or any editor</small></span></a>
               <a id="expAnki" download><svg class="icon"><use href="#i-cards"/></svg><span>Flashcards (CSV)<small>Imports into Anki or Quizlet</small></span></a>
-              <button type="button" id="expPrint"><svg class="icon"><use href="#i-print"/></svg><span>Print or save as PDF<small>A clean study handout</small></span></button>
+
             </div>
           </details>
           <button class="btn small quiet danger" id="deleteBtn" aria-label="Delete recap"><svg class="icon"><use href="#i-trash"/></svg></button>
@@ -800,7 +801,7 @@ function renderRecap() {
   renderSourceFiles(rec);
 
   const base = `/api/recaps/${rec.id}/export/`;
-  $('expMd').href = base + 'md'; $('expTxt').href = base + 'txt'; $('expAnki').href = base + 'anki';
+  $('expPdf').href = base + 'pdf'; $('expMd').href = base + 'md'; $('expTxt').href = base + 'txt'; $('expAnki').href = base + 'anki';
 
   buildDeck(); startQuiz(d.quiz.map((_, i) => i)); buildPrint();
   $('nCards').textContent = state.deck.length; $('nQuiz').textContent = d.quiz.length;
@@ -860,8 +861,7 @@ $('deleteBtn').onclick = async () => {
   try { await api('/api/recaps/' + state.recap.id, { method: 'DELETE' }); state.recap = null; toast('Recap deleted'); location.hash = '#/'; }
   catch (e) { toast(e.message); }
 };
-$('expPrint').onclick = () => { $('exportMenu').open = false; window.print(); };
-document.addEventListener('click', (e) => { if (!e.target.closest('#exportMenu')) $('exportMenu').open = false; });
+document.addEventListener('click', (e) => { if (!e.target.closest('#exportMenu') || e.target.closest('.menu-list a')) $('exportMenu').open = false; });
 
 /* ---------------- flashcards ---------------- */
 function buildDeck() {

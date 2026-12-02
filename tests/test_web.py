@@ -72,6 +72,9 @@ def test_exports(client):
     assert b"ANSWER KEY" in client.get(f"/api/recaps/{rid}/export/txt").data
     rows = list(csv.reader(io.StringIO(client.get(f"/api/recaps/{rid}/export/anki").data.decode())))
     assert len(rows) >= len(rec["result"]["quiz"]) and all(len(r) == 2 for r in rows)
+    pdf = client.get(f"/api/recaps/{rid}/export/pdf")
+    assert pdf.status_code == 200 and pdf.mimetype == "application/pdf" and pdf.data.startswith(b"%PDF")
+    assert "search-week.pdf" in pdf.headers["Content-Disposition"]
     assert client.get(f"/api/recaps/{rid}/export/docx").status_code == 400
 
 
@@ -153,3 +156,20 @@ def test_undefined_terms_become_recall_cards(client):
     assert recall and all("_____" in front for front, _ in recall)
     # no card just pairs a term with the sentence it came from
     assert not any(r[0] in undefined for r in rows)
+
+
+def test_pdf_handout_contents(client):
+    import pdfplumber
+    rec = _create(client, title="Search \u2014 week \u201c4\u201d")
+    data = client.get(f"/api/recaps/{rec['id']}/export/pdf").data
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        pages = [p.extract_text() or "" for p in pdf.pages]
+    text = "\n".join(pages)
+    assert 'Search - week "4"' in text
+    for heading in ("Notes", "Key terms", "Quiz"):
+        assert heading in text
+    assert "DEFINED IN LECTURE" in text
+    assert "Answer key" in pages[-1] and "Answer key" not in pages[0]
+    no_answers = client.get(f"/api/recaps/{rec['id']}/export/pdf?answers=0").data
+    with pdfplumber.open(io.BytesIO(no_answers)) as pdf:
+        assert "Answer key" not in "".join(p.extract_text() or "" for p in pdf.pages)

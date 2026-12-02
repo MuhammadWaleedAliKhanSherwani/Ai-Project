@@ -30,7 +30,7 @@ Lecture text ─► Input Handler ─► Preprocessing ─► TextRank Summariza
 | Summarization Engine | `recapai/summarizer.py` builds the sentence-similarity graph, ranks it with PageRank, and filters out redundant sentences. It also holds the lede and random baselines. |
 | Keyword & Entity Extraction | `recapai/keywords.py` scores terms with TF-IDF and chunks POS tags into noun phrases (`JJ* NN+`). `find_definition` then looks for the sentence that defines each term, using weighted regex patterns. |
 | Quiz Generator | `recapai/quiz.py` holds the fill-in-the-blank generator and the definition-pattern short-answer templates. |
-| Output Layer | `recapai/output.py` writes text, Markdown and JSON. `recapai/web.py` is the Flask browser UI with an interactive quiz. |
+| Output Layer | `recapai/output.py` writes text, Markdown, JSON and the flashcard CSV. `recapai/pdf_export.py` builds the PDF handout with fpdf2. `recapai/web.py` is the Flask browser UI with an interactive quiz. |
 | Evaluation (§4) | `recapai/evaluation/` computes ROUGE-1/2 and sentence P/R/F1, runs the baselines, and supports the quiz-usability review. |
 
 ### Similarity functions (Barrios et al., 2016)
@@ -77,7 +77,7 @@ Open http://127.0.0.1:5000 after `python -m recapai web`.
 - **Key terms**: each term is labelled **Defined in lecture** when the lecture defines it, and shows that sentence. Otherwise it is labelled **Used in context** and shows the sentence it was taken from. Definitions always come from the lecture, never from a dictionary or a language model, so they use the lecture's own meaning. For example, "kernel" means the OS core in an operating-systems lecture, not a seed. The Markdown and Anki exports use the same definitions, and the Anki export uses the same recall cards.
 - **Flashcards**: one card per key term and per quiz question. If the lecture defines a term, its card shows the term and the definition. If not, the card is a recall card: the sentence with the term blanked out, and the term on the back. Recall cards that repeat a quiz question are skipped. Flip a card with <kbd>Space</kbd>, move with <kbd>←</kbd>/<kbd>→</kbd>, mark cards you know, and shuffle the deck.
 - **Quiz**: typing answers allows small typos. Short-answer questions are graded by you. The app keeps your best and latest scores and offers *Retry missed*.
-- **Export**: Markdown, plain text, flashcard CSV (imports into Anki or Quizlet), or print/save-as-PDF handout with an answer key.
+- **Export**: a downloadable **PDF handout** with notes, key terms and their definitions, the quiz, and the answer key on a separate page. Also Markdown, plain text, and a flashcard CSV that imports into Anki or Quizlet.
 - Light and dark themes.
 
 ## Evaluation (Milestone 2, §4)
