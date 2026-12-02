@@ -26,7 +26,8 @@ class RecapResult:
             "num_input_sentences": self.num_sentences,
             "similarity": self.similarity,
             "notes": [{"index": n.index, "text": n.text, "score": round(n.score, 5)} for n in self.notes],
-            "key_terms": [{"term": t.phrase, "score": round(t.score, 4), "sentence_index": t.sentence_index}
+            "key_terms": [{"term": t.phrase, "score": round(t.score, 4), "sentence_index": t.sentence_index,
+                           "definition_index": t.definition_index}
                           for t in self.key_terms],
             "quiz": [q.to_dict() for q in self.quiz],
         }

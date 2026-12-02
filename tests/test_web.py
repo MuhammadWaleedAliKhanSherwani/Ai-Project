@@ -129,3 +129,16 @@ def test_unsupported_file_in_batch_rejected(client):
 
 def test_empty_input_rejected(client):
     assert client.post("/api/recap", data={"text": "  "}).status_code == 400
+
+
+def test_key_term_definitions_in_exports(client):
+    rec = _create(client)
+    d, rid = rec["result"], rec["id"]
+    defined = [t for t in d["key_terms"] if t["definition_index"] is not None]
+    assert defined
+    t = defined[0]
+    definition = d["sentences"][t["definition_index"]]
+    md = client.get(f"/api/recaps/{rid}/export/md").data.decode()
+    assert f"**{t['term']}**: {definition}" in md
+    rows = list(csv.reader(io.StringIO(client.get(f"/api/recaps/{rid}/export/anki").data.decode())))
+    assert [t["term"], definition] in rows

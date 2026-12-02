@@ -85,3 +85,27 @@ def test_evaluation_runs_on_reference_set():
     results = evaluate_samples(samples)
     assert results["warnings"] == []
     assert {"textrank-tfidf", "lede", "random"} <= set(results["mean"])
+
+
+def test_definitions_come_from_the_lecture():
+    from recapai.keywords import find_definition
+    sentences = [
+        "Today we look at informed search.",
+        "Informed search uses a heuristic function to guide the search.",
+        "A heuristic function estimates the cost of the cheapest path from a node to the goal.",
+        "Round robin is fair, which is nice for interactive systems.",
+        "Each process gets a small slice of CPU time; this is called round robin scheduling.",
+        "Is a heuristic function always admissible in practice?",
+    ]
+    assert find_definition("heuristic function", sentences) == 2
+    assert find_definition("round robin scheduling", sentences) == 4
+    assert find_definition("time quantum", sentences) is None
+
+
+def test_key_terms_carry_definition_index():
+    result = RecapAI().run((ROOT / "data" / "samples" / "search_algorithms_transcript.txt").read_text(encoding="utf-8"))
+    data = result.to_dict()
+    assert all("definition_index" in t for t in data["key_terms"])
+    defined = {t["term"].lower(): result.document.sentences[t["definition_index"]]
+               for t in data["key_terms"] if t["definition_index"] is not None}
+    assert defined.get("heuristic function", "").startswith("A heuristic function estimates")

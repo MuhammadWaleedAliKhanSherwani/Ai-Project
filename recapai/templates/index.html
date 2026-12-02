@@ -209,6 +209,8 @@
   .term:last-child { border-bottom: 0; }
   .term .name { font: 600 16px var(--reading); color: var(--accent-strong); }
   .term .ctx { font: 15.5px/1.6 var(--reading); color: var(--ink-2); margin-top: 2px; }
+  .term .kind { font: 600 11px var(--ui, inherit); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3, var(--ink-2)); margin-top: 6px; }
+  .term .kind.def { color: var(--ok); }
   .term .bar { height: 4px; width: 80px; background: var(--surface-2); border-radius: 4px; margin-top: 8px; overflow: hidden; }
   .term .bar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
   .stack { display: grid; gap: 26px; }
@@ -783,9 +785,10 @@ function renderRecap() {
       ${sentences.length ? `<div><button class="src-link" data-src="${n.index}">View in context <svg class="icon" style="width:13px;height:13px"><use href="#i-chev"/></svg></button></div>` : ''}</li>`).join('');
   const maxScore = Math.max(...d.key_terms.map(t => t.score), 1e-9);
   $('glossary').innerHTML = d.key_terms.map(t => {
-    const ctx = sentences[t.sentence_index];
-    const ctxHtml = ctx ? esc(ctx).replace(new RegExp('\\b(' + reEsc(esc(t.term)) + ')\\b', 'i'), '<mark>$1</mark>') : '';
-    return `<div class="term"><div class="name">${esc(t.term)}</div>${ctxHtml ? `<div class="ctx">${ctxHtml}</div>` : ''}
+    const { text: ctx, defined } = termExplanation(t, sentences);
+    const ctxHtml = ctx ? markTerm(ctx, t.term) : '';
+    const kind = ctx ? `<div class="kind${defined ? ' def' : ''}">${defined ? 'Defined in lecture' : 'Used in context'}</div>` : '';
+    return `<div class="term"><div class="name">${esc(t.term)}</div>${kind}${ctxHtml ? `<div class="ctx">${ctxHtml}</div>` : ''}
       <div class="bar" title="Relevance"><span style="width:${Math.round(t.score / maxScore * 100)}%"></span></div></div>`;
   }).join('') || '<div class="empty">No key terms found.</div>';
 
@@ -802,6 +805,17 @@ function renderRecap() {
   buildDeck(); startQuiz(d.quiz.map((_, i) => i)); buildPrint();
   $('nCards').textContent = state.deck.length; $('nQuiz').textContent = d.quiz.length;
   setTab(state.tab);
+}
+
+/* A key term's explanation: the sentence where the lecture defines it if one was
+   found (definition_index), otherwise the sentence it was taken from. */
+function termExplanation(t, sentences) {
+  const def = t.definition_index != null ? sentences[t.definition_index] : null;
+  return def ? { text: def, defined: true } : { text: sentences[t.sentence_index] || '', defined: false };
+}
+function markTerm(sentence, term) {
+  const words = esc(term).split(/[\s-]+/).map(reEsc).join('[\\s-]+');
+  return esc(sentence).replace(new RegExp('\\b(' + words + '(?:s|es)?)\\b', 'i'), '<mark>$1</mark>');
 }
 
 function setTab(tab) {
@@ -848,9 +862,9 @@ function buildDeck() {
   const d = state.recap.result, sentences = d.sentences || [];
   const deck = [];
   d.key_terms.forEach(t => {
-    const ctx = sentences[t.sentence_index];
-    if (ctx) deck.push({ kind: 'Key term', front: `<div class="big">${esc(t.term)}</div>`,
-      back: `<div class="body">${esc(ctx).replace(new RegExp('\\b(' + reEsc(esc(t.term)) + ')\\b', 'i'), '<mark>$1</mark>')}</div>` });
+    const { text: ctx, defined } = termExplanation(t, sentences);
+    if (ctx) deck.push({ kind: defined ? 'Key term · definition' : 'Key term', front: `<div class="big">${esc(t.term)}</div>`,
+      back: `<div class="body">${markTerm(ctx, t.term)}</div>` });
   });
   d.quiz.forEach(q => {
     const fib = q.kind === 'fill_in_blank';

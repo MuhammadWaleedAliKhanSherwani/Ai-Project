@@ -5,7 +5,7 @@ COMP 360 — Introduction to AI · Maheen Zaheer (281136468) · Waleed Khan Sher
 RecapAI takes typed or pasted lecture text (slides, transcripts, or notes) and produces:
 
 1. **Notes**: the most important sentences, selected with **TextRank** (graph-based extractive summarization, Mihalcea & Tarau, 2004).
-2. **Key terms**: noun phrases scored with **TF-IDF**. Candidates come from **part-of-speech tagging**.
+2. **Key terms**: noun phrases scored with **TF-IDF**. Candidates come from **part-of-speech tagging**. Each term is explained with the sentence where the lecture itself defines it, found with **definition patterns** ("X is a…", "X refers to…", "…is called X"). If the lecture never defines it, the sentence it came from is shown instead.
 3. **A quiz**: **fill-in-the-blank** and **short-answer** questions built from the top sentences and their key terms with template-based transformations.
 
 The project does not wrap a large language model. The team implements every step with classical NLP and graph ranking, as the Milestone 1 proposal and Milestone 2 report describe.
@@ -28,7 +28,7 @@ Lecture text ─► Input Handler ─► Preprocessing ─► TextRank Summariza
 | Input Handler | `recapai/input_handler.py` handles `.txt`, `.md`, `.pdf` (pdfplumber), `.pptx` (python-pptx) and `.docx` files. It removes slide headers/footers that repeat across pages and turns bullet points and line breaks into sentences. |
 | Preprocessing Module | `recapai/preprocessing.py` uses NLTK for sentence tokenization, stopword removal and WordNet lemmatization. It drops slide debris (headings, questions, formulas, timing lines, verb-less labels) before ranking. |
 | Summarization Engine | `recapai/summarizer.py` builds the sentence-similarity graph, ranks it with PageRank, and filters out redundant sentences. It also holds the lede and random baselines. |
-| Keyword & Entity Extraction | `recapai/keywords.py` scores terms with TF-IDF and chunks POS tags into noun phrases (`JJ* NN+`). |
+| Keyword & Entity Extraction | `recapai/keywords.py` scores terms with TF-IDF and chunks POS tags into noun phrases (`JJ* NN+`). `find_definition` then looks for the sentence that defines each term, using weighted regex patterns. |
 | Quiz Generator | `recapai/quiz.py` holds the fill-in-the-blank generator and the definition-pattern short-answer templates. |
 | Output Layer | `recapai/output.py` writes text, Markdown and JSON. `recapai/web.py` is the Flask browser UI with an interactive quiz. |
 | Evaluation (§4) | `recapai/evaluation/` computes ROUGE-1/2 and sentence P/R/F1, runs the baselines, and supports the quiz-usability review. |
@@ -74,6 +74,7 @@ Open http://127.0.0.1:5000 after `python -m recapai web`.
 - **Create**: paste text, or drag in a PDF, PowerPoint, Word, Markdown or text file. Pick a note length (Auto, Brief, Standard or Detailed) and a number of questions. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to generate.
 - **Library**: every recap is saved, searchable and renamable. The recaps live in a SQLite file at `~/.recapai/library.db`; set `RECAPAI_DB` to use a different path.
 - **Notes**: key terms are highlighted. Each note has a *View in context* link that jumps to its place in the original lecture (the **Source** tab).
+- **Key terms**: each term is labelled **Defined in lecture** when the lecture defines it, and shows that sentence. Otherwise it is labelled **Used in context** and shows the sentence it was taken from. Definitions always come from the lecture, never from a dictionary or a language model, so they use the lecture's own meaning. For example, "kernel" means the OS core in an operating-systems lecture, not a seed. Term flashcards and the Markdown and Anki exports use the same definitions.
 - **Flashcards**: one card per key term and per quiz question. Flip a card with <kbd>Space</kbd>, move with <kbd>←</kbd>/<kbd>→</kbd>, mark cards you know, and shuffle the deck.
 - **Quiz**: typing answers allows small typos. Short-answer questions are graded by you. The app keeps your best and latest scores and offers *Retry missed*.
 - **Export**: Markdown, plain text, flashcard CSV (imports into Anki or Quizlet), or print/save-as-PDF handout with an answer key.
@@ -182,6 +183,7 @@ python -m pytest
 - The project does not generate multiple-choice distractors. Questions are fill-in-the-blank and short-answer.
 - A fill-in-the-blank question can be ambiguous when the source sentence has no single clearly answerable phrase.
 - Short-answer questions use definition-style templates ("X is…", "X refers to…", "X is used to…"). Other sentences fall back to a generic "explain this concept" prompt.
+- Key term definitions are only found when the lecture states them in a recognisable form. Across the 4 samples and 20 local lectures, 30 of 233 key terms (13%) got a lecture definition. Transcripts and readers get many more than slide decks, which rarely define terms in full sentences. A slide heading such as "Fuzzy Sets: Membership Can Be Partial" can occasionally be taken as a definition.
 - Heavily bulleted slides are turned into sentences heuristically, so the notes may be less fluent than notes from transcripts.
 - pdfplumber reads two-column slides row by row, so sentences from side-by-side columns can be merged into one garbled line.
 - The main reference set has 12 lectures from 4 courses, but 11 of them are slide decks and only one is a reader (notes). There are no transcripts, so the per-format breakdown is not meaningful.

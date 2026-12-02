@@ -18,6 +18,12 @@ def _label(kind: str) -> str:
     return "Fill in the blank" if kind == "fill_in_blank" else "Short answer"
 
 
+def _definition(term: dict, sentences: list[str]) -> str | None:
+    """The sentence where the lecture defines ``term``, if one was found."""
+    idx = term.get("definition_index")
+    return sentences[idx] if idx is not None and 0 <= idx < len(sentences) else None
+
+
 def markdown_from_dict(d: dict, title: str = "Lecture Recap", show_answers: bool = True) -> str:
     notes, terms, quiz = d.get("notes", []), d.get("key_terms", []), d.get("quiz", [])
     lines = [f"# {title}", ""]
@@ -26,7 +32,10 @@ def markdown_from_dict(d: dict, title: str = "Lecture Recap", show_answers: bool
     lines += ["", "## Notes", ""]
     lines += [f"- {n['text']}" for n in notes] or ["_No notes could be generated._"]
     if terms:
-        lines += ["", "## Key Terms", "", ", ".join(f"**{t['term']}**" for t in terms)]
+        sentences = d.get("sentences") or []
+        defined = [(t["term"], _definition(t, sentences)) for t in terms]
+        lines += ["", "## Key Terms", ""]
+        lines += [f"- **{term}**" + (f": {text}" if text else "") for term, text in defined]
     lines += ["", "## Quiz", ""]
     if not quiz:
         lines.append("_No questions could be generated._")
@@ -57,16 +66,20 @@ def text_from_dict(d: dict, title: str = "Lecture Recap", show_answers: bool = T
 
 def anki_csv_from_dict(d: dict, sentences: list[str] | None = None) -> str:
     """Two-column (front, back) CSV that Anki, Quizlet and most flashcard apps import.
-    One card per quiz question, plus one per key term whose source sentence is known."""
+    One card per quiz question, plus one per key term: the back is the lecture's own
+    definition of the term when one was found, otherwise the sentence it came from."""
     buf = io.StringIO()
     writer = csv.writer(buf)
     for q in d.get("quiz", []):
         writer.writerow([q["question"], q["answer"]])
     if sentences:
         for t in d.get("key_terms", []):
+            back = _definition(t, sentences)
             idx = t.get("sentence_index")
-            if idx is not None and 0 <= idx < len(sentences):
-                writer.writerow([t["term"], sentences[idx]])
+            if back is None and idx is not None and 0 <= idx < len(sentences):
+                back = sentences[idx]
+            if back:
+                writer.writerow([t["term"], back])
     return buf.getvalue()
 
 
