@@ -142,3 +142,14 @@ def test_key_term_definitions_in_exports(client):
     assert f"**{t['term']}**: {definition}" in md
     rows = list(csv.reader(io.StringIO(client.get(f"/api/recaps/{rid}/export/anki").data.decode())))
     assert [t["term"], definition] in rows
+
+
+def test_undefined_terms_become_recall_cards(client):
+    rec = _create(client)
+    d, rid = rec["result"], rec["id"]
+    rows = list(csv.reader(io.StringIO(client.get(f"/api/recaps/{rid}/export/anki").data.decode())))
+    undefined = [t["term"] for t in d["key_terms"] if t["definition_index"] is None]
+    recall = [r for r in rows if r[1] in undefined]
+    assert recall and all("_____" in front for front, _ in recall)
+    # no card just pairs a term with the sentence it came from
+    assert not any(r[0] in undefined for r in rows)

@@ -818,6 +818,12 @@ function markTerm(sentence, term) {
   return esc(sentence).replace(new RegExp('\\b(' + words + '(?:s|es)?)\\b', 'i'), '<mark>$1</mark>');
 }
 
+function blankTerm(sentence, term) {  // the sentence with the term's first mention blanked, or '' if absent
+  const words = esc(term).split(/[\s-]+/).map(reEsc).join('[\\s-]+');
+  const rx = new RegExp('\\b' + words + '(?:s|es)?\\b', 'i'), html = esc(sentence);
+  return rx.test(html) ? html.replace(rx, '<span class="blank">____</span>') : '';
+}
+
 function setTab(tab) {
   state.tab = tab;
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === tab)));
@@ -863,8 +869,18 @@ function buildDeck() {
   const deck = [];
   d.key_terms.forEach(t => {
     const { text: ctx, defined } = termExplanation(t, sentences);
-    if (ctx) deck.push({ kind: defined ? 'Key term · definition' : 'Key term', front: `<div class="big">${esc(t.term)}</div>`,
-      back: `<div class="body">${markTerm(ctx, t.term)}</div>` });
+    if (!ctx) return;
+    if (defined) {  // the lecture defines it: term on the front, its definition on the back
+      deck.push({ kind: 'Key term', front: `<div class="big">${esc(t.term)}</div>`,
+        back: `<div class="body">${markTerm(ctx, t.term)}</div>` });
+      return;
+    }
+    // no definition: a recall card — the sentence with the term blanked, the term on the back
+    const blanked = blankTerm(ctx, t.term);
+    const dupOfQuiz = d.quiz.some(q => q.kind === 'fill_in_blank' && q.source_sentence === ctx &&
+      q.answer.toLowerCase() === t.term.toLowerCase());
+    if (blanked && !dupOfQuiz) deck.push({ kind: 'Name the key term', front: `<div class="body">${blanked}</div>`,
+      back: `<div class="ans">${esc(t.term)}</div><div class="body" style="font-size:16px;color:var(--ink-2)">${markTerm(ctx, t.term)}</div>` });
   });
   d.quiz.forEach(q => {
     const fib = q.kind === 'fill_in_blank';

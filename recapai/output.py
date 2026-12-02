@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 
 from .pipeline import RecapResult
 
@@ -22,6 +23,15 @@ def _definition(term: dict, sentences: list[str]) -> str | None:
     """The sentence where the lecture defines ``term``, if one was found."""
     idx = term.get("definition_index")
     return sentences[idx] if idx is not None and 0 <= idx < len(sentences) else None
+
+
+def _blank_term(sentence: str, term: str) -> str | None:
+    """``sentence`` with the first mention of ``term`` replaced by a blank, or None."""
+    words = r"[\s-]+".join(re.escape(w) for w in re.split(r"[\s-]+", term.strip()) if w)
+    if not words:
+        return None
+    out, n = re.subn(rf"\b{words}(?:s|es)?\b", "_____", sentence, count=1, flags=re.IGNORECASE)
+    return out if n else None
 
 
 def markdown_from_dict(d: dict, title: str = "Lecture Recap", show_answers: bool = True) -> str:
@@ -66,20 +76,27 @@ def text_from_dict(d: dict, title: str = "Lecture Recap", show_answers: bool = T
 
 def anki_csv_from_dict(d: dict, sentences: list[str] | None = None) -> str:
     """Two-column (front, back) CSV that Anki, Quizlet and most flashcard apps import.
-    One card per quiz question, plus one per key term: the back is the lecture's own
-    definition of the term when one was found, otherwise the sentence it came from."""
+    One card per quiz question, plus one per key term: term -> the lecture's own
+    definition when one was found, otherwise a recall card (the sentence with the term
+    blanked -> the term), skipped if a quiz question already blanks it."""
     buf = io.StringIO()
     writer = csv.writer(buf)
+    quiz_blanks = {(_blank_term(q.get("source_sentence", ""), q["answer"]), q["answer"].lower())
+                   for q in d.get("quiz", []) if q.get("kind") == "fill_in_blank"}
     for q in d.get("quiz", []):
         writer.writerow([q["question"], q["answer"]])
     if sentences:
         for t in d.get("key_terms", []):
-            back = _definition(t, sentences)
+            definition = _definition(t, sentences)
+            if definition:
+                writer.writerow([t["term"], definition])
+                continue
+            # no definition: a recall card, the sentence with the term blanked
             idx = t.get("sentence_index")
-            if back is None and idx is not None and 0 <= idx < len(sentences):
-                back = sentences[idx]
-            if back:
-                writer.writerow([t["term"], back])
+            if idx is not None and 0 <= idx < len(sentences):
+                front = _blank_term(sentences[idx], t["term"])
+                if front and (front, t["term"].lower()) not in quiz_blanks:
+                    writer.writerow([front, t["term"]])
     return buf.getvalue()
 
 
